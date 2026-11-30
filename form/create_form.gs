@@ -1,13 +1,15 @@
 /**
  * 松山教會 基隆一日遊 12/25 — 報名表單產生器
  * 用法：打開 https://script.google.com → 新增專案 → 貼上本檔 → 執行 createForm()
- * 第一次執行要授權（Forms、Drive、Sheets）。執行完到「執行記錄」複製兩個網址：
- *   - 填表網址（給大家）
- *   - 編輯網址（給你）；回覆會自動進同名試算表
+ * 會把題目寫進你已建立的表單（FORM_ID）。請只執行一次，重複執行會重複加題目。
+ * 第一次執行要授權（Forms、Sheets）。執行完到「執行記錄」複製填表網址與回覆試算表網址。
  * 費用與補助尚未決定，表單先不放金額，確定後再加一段說明。
  */
+var FORM_ID = '1karm6mU5yg1OzhwKRkgGB6xl1ld5HUCV6IjRHz3I_Ko'; // 你已建立的空白表單
+
 function createForm() {
-  var form = FormApp.create('松山教會 基隆一日遊報名（12/25 五）');
+  var form = FormApp.openById(FORM_ID);
+  form.setTitle('松山教會 基隆一日遊報名（12/25 五）');
   form.setDescription(
     '行程：9:00 松山車站集合 → 9:12 火車 → 10:10 陽明海洋文化藝術館 → 12:00 午餐（湖南小館，合菜）' +
     ' → 13:30 信二防空洞 → 14:15 麗都蝶客花園 → 15:26 火車回松山（約 16:01 到）。\n' +
