@@ -76,11 +76,15 @@ function rebuildForm() {
   form.addCheckboxItem().setTitle('行動需求').setHelpText('我們會把路線與集合點安排得更好走')
     .setChoiceValues(['需要輪椅或助行器', '有嬰兒車', '不方便走階梯與坡道', '走遠需要多休息']);
   form.addParagraphTextItem().setTitle('備註');
-  form.addCheckboxItem().setTitle('確認').setRequired(true)
-    .setChoiceValues([
-      '我知道車票、門票（$100）自付；教友午餐免費，非成員午餐自付約 240／人',
-      '我知道下雨會改雨天版，並會看 LINE 群組公告'
-    ]);
+  var confirm = form.addCheckboxItem().setTitle('確認（兩項都要勾）').setRequired(true);
+  confirm.setChoiceValues([
+    '我知道車票、門票（$100）自付；教友午餐免費，非成員午餐自付約 240／人',
+    '我知道下雨會改雨天版，並會看 LINE 群組公告'
+  ]);
+  confirm.setValidation(FormApp.createCheckboxValidation()
+    .requireSelectAtLeast(2)
+    .setHelpText('請兩項都勾選才能送出')
+    .build());
 
   Logger.log('填表網址：' + form.getPublishedUrl());
 }
