@@ -1,0 +1,83 @@
+/**
+ * 基隆一日遊報名表單：重建版（排版更好讀）
+ * 用法：在表單的「指令碼編輯器」貼上，執行 rebuildForm()。
+ * 會先清空表單上的所有題目再重建，所以可以重複執行，不會重複加題目。
+ * 回覆（已填的資料）不會被刪，但已填過的欄位如果被刪除，舊回覆會顯示在「已刪除的題目」。
+ * 第一次執行會多一個授權：連到外部網址（抓海報圖片）。
+ */
+var FORM_ID = '1karm6mU5yg1OzhwKRkgGB6xl1ld5HUCV6IjRHz3I_Ko';
+var POSTER_URL = 'https://rogerhsieh-cl.github.io/keelung-trip/assets/poster.jpg';
+
+function rebuildForm() {
+  var form;
+  try { form = FormApp.getActiveForm(); } catch (e) {}
+  if (!form) form = FormApp.openById(FORM_ID);
+
+  // 1. 清空
+  form.getItems().forEach(function (it) { form.deleteItem(it); });
+
+  form.setTitle('松山教會 基隆一日遊報名');
+  form.setDescription('12/25（五）｜大人、小孩、長輩都適合｜不趕、不累、廁所跟吃的都近');
+  form.setConfirmationMessage('已收到報名，謝謝！後續通知會在 LINE 群組公告。');
+  form.setAllowResponseEdits(true);
+  form.setProgressBar(true);
+
+  // 2. 第 1 頁：海報 + 行程 + 提醒
+  try {
+    var img = UrlFetchApp.fetch(POSTER_URL).getBlob();
+    form.addImageItem().setTitle('').setImage(img).setAlignment(FormApp.Alignment.CENTER).setWidth(420);
+  } catch (e) { Logger.log('海報載入失敗：' + e); }
+
+  form.addSectionHeaderItem().setTitle('🚆 當天行程').setHelpText(
+    '9:00　松山車站集合\n' +
+    '9:12　搭火車到基隆（約 9:50 到）\n' +
+    '10:10　陽明海洋文化藝術館\n' +
+    '12:00　午餐：湖南小館（合菜）\n' +
+    '13:30　信二防空洞\n' +
+    '14:15　麗都蝶客花園（看海景、拍團體照）\n' +
+    '15:26　搭火車回松山（約 16:01 到）');
+
+  form.addSectionHeaderItem().setTitle('💰 費用').setHelpText(
+    '車票自付，單程約 $48\n' +
+    '門票自付\n' +
+    '午餐費與補助：另在 LINE 群組公告');
+
+  form.addSectionHeaderItem().setTitle('☔ 下雨怎麼辦').setHelpText(
+    '改雨天版（室內為主），前一天晚上在 LINE 群組公告。');
+
+  // 3. 第 2 頁：誰要來
+  form.addPageBreakItem().setTitle('1／3　報名人資料');
+  form.addTextItem().setTitle('代表人姓名').setRequired(true);
+  form.addTextItem().setTitle('聯絡電話或 LINE 名稱').setRequired(true);
+  form.addMultipleChoiceItem().setTitle('身分')
+    .setChoiceValues(['教會成員', '非成員（受邀的朋友）']).setRequired(true);
+  form.addTextItem().setTitle('邀請人').setHelpText('非成員請填：是誰邀請你的？');
+  var nums = ['0','1','2','3','4','5','6','7','8','9','10'];
+  form.addListItem().setTitle('大人人數（12 歲以上，含自己）').setChoiceValues(nums).setRequired(true);
+  form.addListItem().setTitle('小孩人數（12 歲以下）').setChoiceValues(nums).setRequired(true);
+  form.addListItem().setTitle('其中長輩人數（65 歲以上）').setChoiceValues(nums).setRequired(true);
+  form.addParagraphTextItem().setTitle('同行者姓名')
+    .setHelpText('每人一行；小孩請在名字後面寫年齡').setRequired(true);
+
+  // 4. 第 3 頁：交通
+  form.addPageBreakItem().setTitle('2／3　怎麼去、怎麼回');
+  form.addMultipleChoiceItem().setTitle('怎麼去基隆')
+    .setChoiceValues(['搭火車，9:12 從松山出發（團體）', '開車', '自行前往，午餐會合']).setRequired(true);
+  form.addMultipleChoiceItem().setTitle('怎麼回家')
+    .setChoiceValues(['15:26 火車，團體一起回', '午餐後或下午自由行，自行回家']).setRequired(true);
+
+  // 5. 第 4 頁：需求
+  form.addPageBreakItem().setTitle('3／3　飲食與行動需求');
+  form.addCheckboxItem().setTitle('飲食需求').setHelpText('合菜會先請餐廳準備')
+    .setChoiceValues(['不吃辣', '素食', '不吃牛', '不吃豬', '食物過敏（請寫在備註）']);
+  form.addCheckboxItem().setTitle('行動需求').setHelpText('我們會把路線與集合點安排得更好走')
+    .setChoiceValues(['需要輪椅或助行器', '有嬰兒車', '不方便走階梯與坡道', '走遠需要多休息']);
+  form.addParagraphTextItem().setTitle('備註');
+  form.addCheckboxItem().setTitle('確認').setRequired(true)
+    .setChoiceValues([
+      '我知道車票、門票自付，午餐費與補助以 LINE 群組公告為準',
+      '我知道下雨會改雨天版，並會看 LINE 群組公告'
+    ]);
+
+  Logger.log('填表網址：' + form.getPublishedUrl());
+}
