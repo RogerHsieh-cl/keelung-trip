@@ -58,7 +58,7 @@ function rebuildForm() {
   form.addListItem().setTitle('小孩人數（12 歲以下）').setChoiceValues(nums).setRequired(true);
   form.addListItem().setTitle('其中長輩人數（65 歲以上）').setChoiceValues(nums).setRequired(true);
   form.addParagraphTextItem().setTitle('同行者姓名')
-    .setHelpText('每人一行；小孩請在名字後面寫年齡').setRequired(true);
+    .setHelpText('每人一行；小孩請在名字後面寫年齡。沒有同行者請寫「無」').setRequired(true);
 
   // 4. 第 3 頁：交通
   form.addPageBreakItem().setTitle('2／3　怎麼去、怎麼回');
