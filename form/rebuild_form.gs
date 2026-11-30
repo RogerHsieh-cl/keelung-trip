@@ -39,7 +39,7 @@ function rebuildForm() {
 
   form.addSectionHeaderItem().setTitle('💰 費用').setHelpText(
     '車票自付，單程約 $48\n' +
-    '門票自付\n' +
+    '門票自付：陽明館團體票 $100／人\n' +
     '教友午餐：免費（教會補助）\n' +
     '非成員午餐：自付，約 240／人');
 
@@ -76,7 +76,7 @@ function rebuildForm() {
   form.addParagraphTextItem().setTitle('備註');
   form.addCheckboxItem().setTitle('確認').setRequired(true)
     .setChoiceValues([
-      '我知道車票、門票自付；教友午餐免費，非成員午餐自付約 240／人',
+      '我知道車票、門票（$100）自付；教友午餐免費，非成員午餐自付約 240／人',
       '我知道下雨會改雨天版，並會看 LINE 群組公告'
     ]);
 
