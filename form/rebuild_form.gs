@@ -35,7 +35,9 @@ function rebuildForm() {
     '12:00　午餐：湖南小館（合菜）\n' +
     '13:30　信二防空洞\n' +
     '14:15　麗都蝶客花園（看海景、拍團體照）\n' +
-    '15:26　搭火車回松山（約 16:01 到）');
+    '15:26　搭火車回松山（約 16:01 到）\n\n' +
+    '👉 景點介紹與照片、雨天備案、地圖：\n' +
+    'https://rogerhsieh-cl.github.io/keelung-trip/attractions.html');
 
   form.addSectionHeaderItem().setTitle('💰 費用').setHelpText(
     '車票自付，單程約 $48\n' +
