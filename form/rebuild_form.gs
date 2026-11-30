@@ -40,7 +40,8 @@ function rebuildForm() {
   form.addSectionHeaderItem().setTitle('💰 費用').setHelpText(
     '車票自付，單程約 $48\n' +
     '門票自付\n' +
-    '午餐費與補助：另在 LINE 群組公告');
+    '教友午餐：免費（教會補助）\n' +
+    '非成員午餐：另在 LINE 群組公告');
 
   form.addSectionHeaderItem().setTitle('☔ 下雨怎麼辦').setHelpText(
     '改雨天版（室內為主），前一天晚上在 LINE 群組公告。');
@@ -75,7 +76,7 @@ function rebuildForm() {
   form.addParagraphTextItem().setTitle('備註');
   form.addCheckboxItem().setTitle('確認').setRequired(true)
     .setChoiceValues([
-      '我知道車票、門票自付，午餐費與補助以 LINE 群組公告為準',
+      '我知道車票、門票自付；教友午餐免費，非成員午餐以 LINE 群組公告為準',
       '我知道下雨會改雨天版，並會看 LINE 群組公告'
     ]);
 
