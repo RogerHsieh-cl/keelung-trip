@@ -36,7 +36,7 @@ function rebuildForm() {
     '13:30　基隆塔\n' +
     '14:15　麗都蝶客花園（看海景、拍團體照）\n' +
     '15:26　搭火車回松山（約 16:01 到）\n\n' +
-    '👉 景點介紹與照片、雨天備案、地圖：\n' +
+    '👉 景點介紹、雨天版、地圖：\n' +
     'https://rogerhsieh-cl.github.io/keelung-trip/attractions.html');
 
   form.addSectionHeaderItem().setTitle('💰 費用').setHelpText(
