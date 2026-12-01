@@ -50,7 +50,15 @@ function rebuildForm() {
 
   // 3. 第 2 頁：誰要來
   form.addPageBreakItem().setTitle('1／3　報名人資料');
-  form.addTextItem().setTitle('代表人姓名').setRequired(true);
+  form.addSectionHeaderItem().setTitle('🛡 保險資料').setHelpText(
+    '本次活動將為參加者投保，需要姓名、身分證字號與出生日期。\n' +
+    '資料僅供投保使用，只有活動負責人可以查看，活動結束後刪除。');
+  form.addTextItem().setTitle('代表人姓名（與身分證相同）').setRequired(true);
+  form.addTextItem().setTitle('代表人身分證字號（外籍人士請填居留證號）')
+    .setValidation(FormApp.createTextValidation().requireTextMatchesPattern('^[A-Za-z][A-Da-d1289][0-9]{8}$')
+      .setHelpText('格式錯誤，請填 1 個英文字母加 9 碼數字').build())
+    .setRequired(true);
+  form.addDateItem().setTitle('代表人出生日期').setRequired(true);
   form.addTextItem().setTitle('聯絡電話或 LINE 名稱').setRequired(true);
   form.addMultipleChoiceItem().setTitle('身分')
     .setChoiceValues(['教會成員', '非成員（受邀的朋友）']).setRequired(true);
@@ -59,8 +67,8 @@ function rebuildForm() {
   form.addListItem().setTitle('大人人數（12 歲以上，含自己）').setChoiceValues(nums).setRequired(true);
   form.addListItem().setTitle('小孩人數（12 歲以下）').setChoiceValues(nums).setRequired(true);
   form.addListItem().setTitle('其中長輩人數（65 歲以上）').setChoiceValues(nums).setRequired(true);
-  form.addParagraphTextItem().setTitle('同行者姓名')
-    .setHelpText('每人一行；小孩請在名字後面寫年齡。沒有同行者請寫「無」').setRequired(true);
+  form.addParagraphTextItem().setTitle('同行者保險資料')
+    .setHelpText('每人一行，格式：姓名／身分證字號／出生日期（例：王小明／A123456789／2015-03-08）。小孩也要填。沒有同行者請寫「無」').setRequired(true);
 
   // 4. 第 3 頁：交通
   form.addPageBreakItem().setTitle('2／3　怎麼去、怎麼回');
