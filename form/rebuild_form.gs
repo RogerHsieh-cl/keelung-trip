@@ -40,10 +40,13 @@ function rebuildForm() {
     'https://rogerhsieh-cl.github.io/keelung-trip/attractions.html');
 
   form.addSectionHeaderItem().setTitle('💰 費用').setHelpText(
-    '車票自付，單程約 $48\n' +
-    '報名費：每人 $200，含陽明館門票與午餐（教會成員與非成員相同）\n' +
-    '6 歲以下兒童、傳教士：免繳報名費（教會補助）\n' +
-    '活動保險：教會支出，全體參加者免費');
+    '【自付】\n' +
+    '・報名費 $200／人（含陽明館門票與午餐，成員與非成員相同）\n' +
+    '・火車票 單程約 $48（來回約 $96）\n\n' +
+    '【免繳報名費】\n' +
+    '・6 歲以下兒童、傳教士（教會補助）\n\n' +
+    '【教會支出】\n' +
+    '・活動保險（全體參加者）');
 
   form.addSectionHeaderItem().setTitle('☔ 下雨怎麼辦').setHelpText(
     '改雨天版（室內為主），前一天晚上在 LINE 群組公告。');
