@@ -52,7 +52,7 @@ function rebuildForm() {
     '改雨天版（室內為主），前一天晚上在 LINE 群組公告。');
 
   // 3. 第 2 頁：誰要來
-  form.addPageBreakItem().setTitle('1／3　報名人資料');
+  form.addPageBreakItem().setTitle('1／4　報名人資料');
   form.addSectionHeaderItem().setTitle('🛡 保險資料').setHelpText(
     '本次活動將為參加者投保，需要姓名、身分證字號與出生日期。\n' +
     '資料僅供投保使用，只有活動負責人可以查看，活動結束後刪除。');
@@ -70,18 +70,37 @@ function rebuildForm() {
   form.addListItem().setTitle('大人人數（12 歲以上，含自己）').setChoiceValues(nums).setRequired(true);
   form.addListItem().setTitle('小孩人數（12 歲以下）').setChoiceValues(nums).setRequired(true);
   form.addListItem().setTitle('其中長輩人數（65 歲以上）').setChoiceValues(nums).setRequired(true);
-  form.addParagraphTextItem().setTitle('同行者保險資料')
-    .setHelpText('每人一行，格式：姓名／身分證字號／出生日期（例：王小明／A123456789／2015-03-08）。小孩也要填。沒有同行者請寫「無」').setRequired(true);
+  var hasCompanion = form.addMultipleChoiceItem().setTitle('有同行者嗎？（含小孩）').setRequired(true);
 
-  // 4. 第 3 頁：交通
-  form.addPageBreakItem().setTitle('2／3　怎麼去、怎麼回');
+  // 3b. 同行者保險資料（有同行者才會進到這一頁）
+  var pgCompanion = form.addPageBreakItem().setTitle('2／4　同行者保險資料');
+  form.addSectionHeaderItem().setTitle('🛡 同行者保險資料').setHelpText(
+    '每位同行者（含小孩）都要填：姓名、身分證字號、出生日期。\n' +
+    '最多 5 位；超過 5 位請填在最下方的欄位。');
+  var idRule = FormApp.createTextValidation().requireTextMatchesPattern('^[A-Za-z][A-Da-d1289][0-9]{8}$')
+    .setHelpText('格式錯誤，請填 1 個英文字母加 9 碼數字').build();
+  for (var i = 1; i <= 5; i++) {
+    form.addSectionHeaderItem().setTitle('同行者 ' + i + (i === 1 ? '（必填）' : '（沒有就跳過）'));
+    form.addTextItem().setTitle('同行者' + i + ' 姓名（與身分證相同）').setRequired(i === 1);
+    form.addTextItem().setTitle('同行者' + i + ' 身分證字號').setValidation(idRule).setRequired(i === 1);
+    form.addDateItem().setTitle('同行者' + i + ' 出生日期').setRequired(i === 1);
+  }
+  form.addParagraphTextItem().setTitle('第 6 位以後的同行者（沒有可不填）')
+    .setHelpText('每人一行，格式：姓名／身分證字號／出生日期（例：王小明／A123456789／2015-03-08）');
+
+  // 4. 交通
+  var pgTransport = form.addPageBreakItem().setTitle('3／4　怎麼去、怎麼回');
+  hasCompanion.setChoices([
+    hasCompanion.createChoice('有同行者', pgCompanion),
+    hasCompanion.createChoice('沒有，只有我自己', pgTransport)
+  ]);
   form.addMultipleChoiceItem().setTitle('怎麼去基隆')
     .setChoiceValues(['搭火車，9:12 從松山出發（團體）', '開車', '自行前往，午餐會合']).setRequired(true);
   form.addMultipleChoiceItem().setTitle('怎麼回家')
     .setChoiceValues(['15:26 火車，團體一起回', '午餐後或下午自由行，自行回家']).setRequired(true);
 
   // 5. 第 4 頁：需求
-  form.addPageBreakItem().setTitle('3／3　飲食與行動需求');
+  form.addPageBreakItem().setTitle('4／4　飲食與行動需求');
   form.addCheckboxItem().setTitle('飲食需求').setHelpText('合菜會先請餐廳準備')
     .setChoiceValues(['不吃辣', '素食', '不吃牛', '不吃豬', '食物過敏（請寫在備註）']);
   form.addCheckboxItem().setTitle('行動需求').setHelpText('我們會把路線與集合點安排得更好走')
