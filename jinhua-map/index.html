@@ -36,7 +36,6 @@ ul{padding-left:20px;margin:6px 0}
 #map{height:340px;border:1px solid var(--line);border-radius:10px;margin:12px 0}
 .pin{width:26px;height:26px;border-radius:50%;background:#1d3557;color:#fff;font-weight:700;text-align:center;line-height:26px;border:2px solid #fff;box-shadow:0 1px 4px #0005}
 .pin.end{background:#c0392b}
-svg{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
 ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
 ol.steps li{counter-increment:s;position:relative;padding:8px 8px 8px 44px;border-bottom:1px solid var(--line)}
 ol.steps li:before{content:counter(s);position:absolute;left:6px;top:8px;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;text-align:center;line-height:28px;font-weight:700}
@@ -112,7 +111,7 @@ a{color:var(--navy)}
 台北市大安區金華街 183 巷 5 號
 </div>
 <div id="map" aria-label="東門站3號出口到教堂的地圖"></div>
-<p class="note">紅線為步行路線示意，約 400 公尺、6 分鐘；過愛國東路時請走斑馬線、看紅綠燈。</p>
+<p class="note">紅線為步行路線示意（約 400 公尺、6 分鐘），實際請以逐步走法與現場路牌為準；過愛國東路時請走斑馬線、看紅綠燈。</p>
 <p>
 <a class="btn" href="https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E5%A4%A7%E5%AE%89%E5%8D%80%E9%87%91%E8%8F%AF%E8%A1%97183%E5%B7%B75%E8%99%9F" target="_blank" rel="noopener">在 Google 地圖開啟</a>
 </p>
@@ -160,10 +159,11 @@ function initMap(){
   if(_map||!window.L)return;
   try{
     var st=[25.03383,121.52815], ch=[25.03113,121.527901];
-    var path=[st,[25.03300,121.52790],[25.03200,121.52770],[25.03078,121.52755],[25.03078,121.52775],ch];
+    var path=[[25.033805,121.528146],[25.033844,121.527823],[25.033414,121.527746],[25.03293,121.527657],[25.032854,121.527668],[25.031952,121.527504],[25.031828,121.528375],[25.03147,121.528307],[25.031083,121.528235],ch];
     _map=L.map('map',{scrollWheelZoom:false});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(_map);
-    L.polyline(path,{color:'#c0392b',weight:5,opacity:.85}).addTo(_map);
+    L.polyline(path,{color:'#ffffff',weight:11,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(_map);
+    L.polyline(path,{color:'#d62718',weight:6,opacity:1,lineCap:'round',lineJoin:'round'}).addTo(_map);
     function pin(ll,t,cls,label){L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="pin '+cls+'">'+t+'</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(_map).bindTooltip(label,{permanent:true,direction:'right',offset:[14,0]});}
     pin(st,'3','','捷運東門站 3號出口');
     pin(ch,'★','end','支聯會中心');
