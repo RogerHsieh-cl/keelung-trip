@@ -40,14 +40,16 @@ a{color:var(--navy)}
 </style></head><body>
 <header><h1>東台北支聯會 下半年成員大會</h1><p>12/6（日）上午 10:30–12:30｜金華街 183 巷 5 號</p></header>
 <nav class="tabs" role="tablist" aria-label="頁面分頁">
-<button role="tab" data-t="home" aria-selected="true">首頁</button>
-<button role="tab" data-t="intro" aria-selected="false">介紹與時間</button>
-<button role="tab" data-t="route" aria-selected="false">地點與路線</button>
+<button role="tab" data-t="intro" aria-selected="true">介紹</button>
+<button role="tab" data-t="who" aria-selected="false">誰會去</button>
+<button role="tab" data-t="time" aria-selected="false">時間</button>
+<button role="tab" data-t="route" aria-selected="false">地點 &amp; 怎麼去</button>
 <button role="tab" data-t="more" aria-selected="false">更多資訊</button>
 </nav>
 <div class="wrap">
 
-<section id="home" class="on">
+
+<section id="intro" class="on">
 <img class="poster" src="poster.png" alt="東台北支聯會下半年成員大會邀請海報：2026年12月5日至6日，12月6日（日）上午10:30至中午12:30，支聯會中心一樓大會堂，金華街183巷5號">
 <div class="card hl">
 <b>歡迎你來！</b> 這個星期天（12/6）誠摯邀請你和家人朋友一起參加，不需要事先準備什麼，來聽聽、看看就好。
@@ -60,10 +62,7 @@ a{color:var(--navy)}
 <b>開車</b>：地下停車位需要停車證，建議搭大眾運輸
 </div>
 <p><a class="btn" href="#route" data-go="route">看詳細路線</a></p>
-<p class="note">想了解更多，請點上方分頁：<b>介紹與時間</b>（這是什麼聚會、誰會去）、<b>地點與路線</b>、<b>更多資訊</b>。</p>
-</section>
-
-<section id="intro">
+<p class="note">想了解更多，請點上方分頁：<b>誰會去</b>、<b>時間</b>、<b>地點 &amp; 怎麼去</b>、<b>更多資訊</b>。</p>
 <h2>這是什麼聚會？</h2>
 <div class="card">
 <b>成員大會</b>是東台北支聯會每半年舉行一次的大型聚會，一年兩次。這天各地的成員會聚在一起敬拜，聆聽教會領袖和成員分享耶穌基督的福音。當天人會比較多，很熱鬧，歡迎親友一同參加。
@@ -74,6 +73,10 @@ a{color:var(--navy)}
 </div>
 <h2>一點歷史</h2>
 <div class="card">東台北支聯會成立於 1982 年 3 月 14 日，當天宣布把台北支聯會分為東、西台北支聯會。</div>
+
+</section>
+
+<section id="who">
 <h2>有誰會去？</h2>
 <div class="card hl">
 <b>12/6（日）晨間大會：支聯會全體成員</b><br>
@@ -89,6 +92,10 @@ a{color:var(--navy)}
 <tr><th>12/5（六）晚上</th><td>晚間成人大會<br><span class="note">所有年滿 18 歲的成員、傳教士及新朋友；歡迎家長攜帶孩子一同參加</span></td></tr>
 </table>
 <p class="note">邀請慕道友，建議參加 12/6（日）上午的晨間大會。</p>
+
+</section>
+
+<section id="time">
 <h2>時間</h2>
 <table>
 <tr class="main"><th>12/6（日）</th><td>10:30–12:30<br>支聯會晨間大會（支聯會全體成員）</td></tr>
@@ -171,7 +178,7 @@ function initMap(){
   var tabs=[].slice.call(document.querySelectorAll('.tabs button'));
   var ids=tabs.map(function(b){return b.dataset.t});
   function show(id){
-    if(ids.indexOf(id)<0)id='home';
+    if(ids.indexOf(id)<0)id='intro';
     tabs.forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===id)});
     ids.forEach(function(i){document.getElementById(i).classList.toggle('on',i===id)});
     if(id==='route'){initMap();if(_map)setTimeout(function(){_map.invalidateSize()},50)}
