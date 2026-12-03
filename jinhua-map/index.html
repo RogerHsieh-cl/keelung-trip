@@ -1,18 +1,28 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>12/6 東台北支聯會成員大會｜怎麼走</title>
+<title>12/6 東台北支聯會成員大會｜邀請與路線</title>
 <style>
 :root{--navy:#1d3557;--gold:#8a6a3b;--red:#c0392b;--bg:#faf7f0;--line:#ddd6c5}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#222;font:16px/1.65 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+body{margin:0;background:var(--bg);color:#222;font:16px/1.7 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 header{background:var(--navy);color:#fff;padding:16px}
 header h1{margin:0;font-size:21px}
 header p{margin:4px 0 0;font-size:14px;opacity:.9}
+.tabs{position:sticky;top:0;z-index:5;display:flex;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1 0 auto;min-width:72px;border:0;background:none;padding:12px 10px;font:inherit;font-weight:600;color:#666;border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--navy);border-bottom-color:var(--red)}
 .wrap{max-width:720px;margin:0 auto;padding:0 14px 40px}
+section{display:none}
+section.on{display:block}
+h2{font-size:18px;color:var(--navy);margin:20px 0 8px;border-left:4px solid var(--gold);padding-left:8px}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:14px 0}
-.card b{color:var(--navy)}
-h2{font-size:18px;color:var(--navy);margin:22px 0 8px;border-left:4px solid var(--gold);padding-left:8px}
+.hl{background:#fff3d6;border-color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--gold);white-space:nowrap}
+tr.main td{background:#fff3d6;font-weight:600}
+ul{padding-left:20px;margin:6px 0}
 svg{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
 ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
 ol.steps li{counter-increment:s;position:relative;padding:8px 8px 8px 44px;border-bottom:1px solid var(--line)}
@@ -21,24 +31,80 @@ ol.steps li:before{content:counter(s);position:absolute;left:6px;top:8px;width:2
 .note{font-size:13px;color:#666}
 .btn{display:inline-block;background:var(--red);color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:700;margin:4px 6px 4px 0}
 .btn.alt{background:var(--navy)}
-table{width:100%;border-collapse:collapse;font-size:15px}
-td,th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
-th{width:5.5em;color:var(--gold)}
+a{color:var(--navy)}
 </style></head><body>
-<header><h1>怎麼到金華街？</h1><p>東台北支聯會 下半年成員大會｜12/6（日）10:30–12:30</p></header>
+<header><h1>東台北支聯會 下半年成員大會</h1><p>12/6（日）上午 10:30–12:30｜金華街 183 巷 5 號</p></header>
+<nav class="tabs" role="tablist" aria-label="頁面分頁">
+<button role="tab" data-t="intro" aria-selected="true">介紹</button>
+<button role="tab" data-t="who" aria-selected="false">誰會去</button>
+<button role="tab" data-t="time" aria-selected="false">時間</button>
+<button role="tab" data-t="place" aria-selected="false">地點</button>
+<button role="tab" data-t="route" aria-selected="false">怎麼去</button>
+<button role="tab" data-t="more" aria-selected="false">更多資訊</button>
+</nav>
 <div class="wrap">
 
+<section id="intro" class="on">
+<h2>這是什麼聚會？</h2>
 <div class="card">
-<table>
-<tr><th>地點</th><td><b>支聯會中心一樓大會堂</b><br>台北市大安區金華街 183 巷 5 號</td></tr>
-<tr><th>時間</th><td>12/6（日）上午 10:30–12:30（建議 10:15 前到）</td></tr>
-<tr><th>最近捷運</th><td>東門站 3 號出口，步行約 6 分鐘、400 公尺</td></tr>
-</table>
+<b>成員大會</b>是東台北支聯會每半年舉行一次的大型聚會，一年兩次。這天各地的成員會聚在一起敬拜，聆聽教會領袖和成員分享耶穌基督的福音。當天人會比較多，很熱鬧，歡迎親友一同參加。
 </div>
+<h2>「支聯會」是什麼？</h2>
+<div class="card">
+耶穌基督後期聖徒教會在各地有許多小型會眾，叫做「支會」。附近的支會組成一個「支聯會」。<b>東台北支聯會</b>涵蓋台北東區、基隆、宜蘭一帶，由松山、內湖、基隆、宜蘭、汐止等支會組成。
+</div>
+<h2>一點歷史</h2>
+<div class="card">東台北支聯會成立於 1982 年 3 月 14 日，當天宣布把台北支聯會分為東、西台北支聯會。</div>
+</section>
 
+<section id="who">
+<h2>有誰會去？</h2>
+<div class="card hl">
+<b>12/6（日）晨間大會：支聯會全體成員</b><br>
+東台北支聯會轄下各支會的成員都會出席。邀請函也歡迎成員邀請親友一同參加。
+</div>
+<h2>各支會</h2>
+<div class="card">
+包含松山、內湖、基隆、宜蘭、汐止等支會，以及蘭陽分會的成員。
+</div>
+<h2>這個週末還有其他聚會</h2>
+<table>
+<tr><th>12/5（六）下午</th><td>擴大之聖職領袖會議<br><span class="note">支聯會與支會的領袖、諮理與秘書，及其他受邀者</span></td></tr>
+<tr><th>12/5（六）晚上</th><td>晚間成人大會<br><span class="note">所有年滿 18 歲的成員、傳教士及新朋友；歡迎家長攜帶孩子一同參加</span></td></tr>
+</table>
+<p class="note">邀請慕道友，建議參加 12/6（日）上午的晨間大會。</p>
+</section>
+
+<section id="time">
+<h2>時間</h2>
+<table>
+<tr class="main"><th>12/6（日）</th><td>10:30–12:30<br>支聯會晨間大會（支聯會全體成員）</td></tr>
+<tr><th>12/5（六）</th><td>15:00–17:00　擴大之聖職領袖會議<br>18:00–20:00　晚間成人大會</td></tr>
+</table>
+<p class="note">建議提前約 15 分鐘到達，從東門站步行約 6 分鐘。</p>
+</section>
+
+<section id="place">
+<h2>地點</h2>
+<div class="card hl">
+<b>支聯會中心一樓大會堂</b><br>
+台北市大安區金華街 183 巷 5 號
+</div>
+<p>
+<a class="btn" href="https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E5%A4%A7%E5%AE%89%E5%8D%80%E9%87%91%E8%8F%AF%E8%A1%97183%E5%B7%B75%E8%99%9F" target="_blank" rel="noopener">在 Google 地圖開啟</a>
+</p>
+<h2>交通方式</h2>
+<div class="card">
+<b>捷運（建議）</b>：東門站 3 號出口，步行約 6 分鐘、400 公尺。<br>
+<b>公車</b>：「金華街新生路口」站下車。<br>
+<b>開車</b>：教堂地下停車位需要停車證，建議搭大眾運輸。
+</div>
+<p class="note">詳細路線請看「怎麼去」分頁。</p>
+</section>
+
+<section id="route">
 <h2>路線示意圖（東門站 3 號出口 → 教堂）</h2>
 <svg viewBox="0 0 640 520" role="img" aria-label="從東門站3號出口走到金華街183巷5號的示意圖">
-  <!-- 街道 -->
   <rect x="0" y="40" width="640" height="34" fill="#ece7da"/>
   <text x="560" y="62" font-size="15" fill="#666" text-anchor="end">信義路二段</text>
   <rect x="0" y="270" width="640" height="26" fill="#ece7da"/>
@@ -47,36 +113,29 @@ th{width:5.5em;color:var(--gold)}
   <text x="560" y="449" font-size="15" fill="#666" text-anchor="end">金華街</text>
   <rect x="60" y="74" width="40" height="440" fill="#ece7da"/>
   <text transform="translate(86,330) rotate(-90)" font-size="14" fill="#666" text-anchor="middle">金山南路二段</text>
-  <!-- 巷弄 -->
   <rect x="236" y="74" width="12" height="356" fill="#f3efe4" stroke="#ddd6c5"/>
   <text transform="translate(226,180) rotate(-90)" font-size="13" fill="#777" text-anchor="middle">信義路二段114巷</text>
   <text transform="translate(226,365) rotate(-90)" font-size="13" fill="#777" text-anchor="middle">愛國東路79巷</text>
-  <!-- 教堂 -->
   <rect x="330" y="330" width="170" height="100" rx="6" fill="#fff3d6" stroke="var(--gold)" stroke-width="2"/>
   <text x="415" y="372" font-size="16" font-weight="700" fill="var(--navy)" text-anchor="middle">支聯會中心</text>
   <text x="415" y="394" font-size="13" fill="#555" text-anchor="middle">金華街183巷5號</text>
-  <!-- 路線 -->
-  <polyline points="242,50 242,110 242,418 330,418 360,395" fill="none" stroke="var(--red)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 0"/>
+  <polyline points="242,50 242,110 242,418 330,418 360,395" fill="none" stroke="var(--red)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
   <polygon points="242,230 234,214 250,214" fill="var(--red)"/>
   <polygon points="242,370 234,354 250,354" fill="var(--red)"/>
-  <!-- 東門站 -->
   <circle cx="242" cy="57" r="16" fill="var(--navy)"/>
   <text x="242" y="63" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">3</text>
   <text x="270" y="30" font-size="15" font-weight="700" fill="var(--navy)">捷運東門站 3號出口</text>
-  <!-- 終點 -->
   <circle cx="360" cy="395" r="9" fill="var(--red)" stroke="#fff" stroke-width="3"/>
-  <!-- 標註 -->
   <text x="262" y="196" font-size="13" fill="var(--red)">約 140 m</text>
   <text x="262" y="350" font-size="13" fill="var(--red)">約 150 m</text>
-  <text x="262" y="410" font-size="13" fill="var(--red)" dy="22">左轉進金華街193巷</text>
+  <text x="262" y="432" font-size="13" fill="var(--red)" dy="22">左轉進金華街193巷</text>
   <text x="20" y="500" font-size="12" fill="#888">示意圖，非按比例；請以現場路牌與 Google 地圖為準</text>
 </svg>
 <p class="note">過愛國東路時請走斑馬線、看紅綠燈。全程多為平坦路段。</p>
-
 <h2>一步一步走</h2>
 <ol class="steps">
-<li><b>搭捷運到「東門站」</b>（淡水信義線／中和新蘆線，3 號出口）<br><span class="dist">出站後會在信義路二段旁邊</span></li>
-<li><b>出 3 號出口，朝「信義路二段114巷」前進</b><br><span class="dist">約 32 m</span></li>
+<li><b>搭捷運到「東門站」</b>，從 3 號出口出站<br><span class="dist">出站後在信義路二段旁邊</span></li>
+<li><b>朝「信義路二段114巷」前進</b><br><span class="dist">約 32 m</span></li>
 <li><b>向左轉，進入信義路二段 114 巷，一路往南直走</b><br><span class="dist">約 110 m</span></li>
 <li><b>過愛國東路，繼續走「愛國東路79巷」</b><br><span class="dist">約 150 m</span></li>
 <li><b>繼續走「金華街183巷」</b><br><span class="dist">約 87 m</span></li>
@@ -84,18 +143,41 @@ th{width:5.5em;color:var(--gold)}
 <li><b>抵達：支聯會中心（金華街183巷5號）</b>，入內找「一樓大會堂」</li>
 </ol>
 <p class="note">全程約 400 公尺，步行約 6 分鐘（Google 地圖步行路線）。長輩或帶小孩請多抓幾分鐘。</p>
-
 <h2>用手機導航</h2>
 <p>
 <a class="btn" href="https://www.google.com/maps/dir/?api=1&origin=%E6%8D%B7%E9%81%8B%E6%9D%B1%E9%96%80%E7%AB%99&destination=%E5%8F%B0%E5%8C%97%E5%B8%82%E5%A4%A7%E5%AE%89%E5%8D%80%E9%87%91%E8%8F%AF%E8%A1%97183%E5%B7%B75%E8%99%9F&travelmode=walking" target="_blank" rel="noopener">東門站 → 教堂（步行）</a>
-<a class="btn alt" href="https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8C%97%E5%B8%82%E5%A4%A7%E5%AE%89%E5%8D%80%E9%87%91%E8%8F%AF%E8%A1%97183%E5%B7%B75%E8%99%9F" target="_blank" rel="noopener">只看教堂位置</a>
 </p>
+</section>
 
-<h2>其他交通方式</h2>
+<section id="more">
+<h2>想先認識教會？</h2>
 <div class="card">
-<b>公車</b>：到「金華街新生路口」站下車。<br>
-<b>開車</b>：教堂地下停車位需要停車證，建議搭大眾運輸。
+<ul>
+<li><a href="https://www.churchofjesuschrist.org/?lang=zho" target="_blank" rel="noopener">耶穌基督後期聖徒教會官方網站</a>：教會簡介與常見問題，也能搜尋附近教堂</li>
+<li><a href="https://tw.churchofjesuschrist.org/temple-transportation-guide" target="_blank" rel="noopener">台北聖殿地理及交通資訊</a>：公車與停車資訊</li>
+<li><a href="https://www.ldstaiwanhistory.com/432370054" target="_blank" rel="noopener">台灣後期聖徒歷史：東台北支聯會</a></li>
+<li><a href="https://www.facebook.com/LdsSongShan/" target="_blank" rel="noopener">松山支會 Facebook</a></li>
+</ul>
 </div>
+</section>
 
 </div>
+<script>
+(function(){
+  var tabs=[].slice.call(document.querySelectorAll('.tabs button'));
+  var ids=tabs.map(function(b){return b.dataset.t});
+  function show(id){
+    if(ids.indexOf(id)<0)id='intro';
+    tabs.forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===id)});
+    ids.forEach(function(i){document.getElementById(i).classList.toggle('on',i===id)});
+    window.scrollTo(0,0);
+  }
+  tabs.forEach(function(b){b.addEventListener('click',function(){
+    try{location.hash=b.dataset.t}catch(e){}
+    show(b.dataset.t);
+  })});
+  window.addEventListener('hashchange',function(){show(location.hash.slice(1))});
+  show(location.hash.slice(1));
+})();
+</script>
 </body></html>
