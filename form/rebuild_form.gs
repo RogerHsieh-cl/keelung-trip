@@ -41,9 +41,8 @@ function rebuildForm() {
 
   form.addSectionHeaderItem().setTitle('💰 費用').setHelpText(
     '車票自付，單程約 $48\n' +
-    '門票自付：陽明館 20 人團體票 $100／人（6 歲以下免費）\n' +
-    '教會成員午餐：免費（教會補助）\n' +
-    '非成員午餐：自付，約 240／人\n' +
+    '報名費：每人 $200，含陽明館門票與午餐（教會成員與非成員相同）\n' +
+    '6 歲以下兒童、傳教士：免繳報名費（教會補助）\n' +
     '活動保險：教會支出，全體參加者免費');
 
   form.addSectionHeaderItem().setTitle('☔ 下雨怎麼辦').setHelpText(
@@ -87,7 +86,7 @@ function rebuildForm() {
   form.addParagraphTextItem().setTitle('備註');
   var confirm = form.addCheckboxItem().setTitle('確認（兩項都要勾）').setRequired(true);
   confirm.setChoiceValues([
-    '我知道車票、門票（$100）自付；教會成員午餐免費，非成員午餐自付約 240／人',
+    '我知道車票自付，報名費每人 $200（含門票與午餐）；6 歲以下兒童與傳教士免繳',
     '我知道下雨會改雨天版，並會看 LINE 群組公告'
   ]);
   confirm.setValidation(FormApp.createCheckboxValidation()
