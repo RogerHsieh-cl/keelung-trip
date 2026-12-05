@@ -20,7 +20,7 @@ function createForm() {
   form.setLimitOneResponsePerUser(false); // 一戶一份，不限登入
 
   form.addTextItem().setTitle('代表人姓名').setRequired(true);
-  form.addTextItem().setTitle('聯絡電話或 LINE 名稱').setRequired(true);
+  form.addTextItem().setTitle('聯絡電話').setRequired(true);
 
   form.addMultipleChoiceItem().setTitle('身分')
     .setChoiceValues(['教會成員', '非成員（邀請的朋友）']).setRequired(true);

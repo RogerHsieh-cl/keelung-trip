@@ -62,7 +62,7 @@ function rebuildForm() {
       .setHelpText('格式錯誤，請填 1 個英文字母加 9 碼數字').build())
     .setRequired(true);
   form.addDateItem().setTitle('代表人出生日期').setRequired(true);
-  form.addTextItem().setTitle('聯絡電話或 LINE 名稱').setRequired(true);
+  form.addTextItem().setTitle('聯絡電話').setRequired(true);
   form.addMultipleChoiceItem().setTitle('身分')
     .setChoiceValues(['教會成員', '非成員（受邀的朋友）']).setRequired(true);
   form.addTextItem().setTitle('邀請人').setHelpText('非成員請填：是誰邀請你的？');
