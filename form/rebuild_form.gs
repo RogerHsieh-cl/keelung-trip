@@ -17,7 +17,7 @@ function rebuildForm() {
   form.getItems().forEach(function (it) { form.deleteItem(it); });
 
   form.setTitle('松山教會 基隆一日遊報名');
-  form.setDescription('12/25（五）｜大人、小孩、長輩都適合｜不趕、不累、廁所跟吃的都近');
+  form.setDescription('⏰ 報名截止：12/20（日）15:00\n12/25（五）｜大人、小孩、長輩都適合｜不趕、不累、廁所跟吃的都近');
   form.setConfirmationMessage('已收到報名，謝謝！後續通知會在 LINE 群組公告。');
   form.setAllowResponseEdits(true);
   form.setProgressBar(true);
@@ -29,9 +29,9 @@ function rebuildForm() {
   } catch (e) { Logger.log('海報載入失敗：' + e); }
 
   form.addSectionHeaderItem().setTitle('🚆 當天行程').setHelpText(
-    '9:00　松山車站集合\n' +
-    '9:12　搭火車到基隆（約 9:50 到）\n' +
-    '10:10　陽明海洋文化藝術館\n' +
+    '9:00　松山車站集合（B1 進站口）\n' +
+    '9:12　搭火車到基隆（約 9:50 到，從「南站」出站口出站）\n' +
+    '10:10　陽明海洋文化藝術館（自行前往者集合點）\n' +
     '12:00　午餐：湖南小館（合菜）\n' +
     '13:30　基隆塔\n' +
     '14:15　麗都蝶客花園（看海景、拍團體照）\n' +
