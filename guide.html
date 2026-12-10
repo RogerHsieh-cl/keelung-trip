@@ -6,47 +6,44 @@
 :root{--navy:#1d3557;--red:#c0392b;--sea:#2a7f9e;--bg:#faf7f0;--line:#ddd6c5}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#222;font:16px/1.75 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 .hero{text-align:center;padding:34px 16px;color:#fff}.hero h1{margin:0;font-size:28px;letter-spacing:2px}.hero p{margin:6px 0 0;font-size:16px;opacity:.95}
-.food{background:linear-gradient(160deg,#8e2a1d,#e08e0b)}.xmas{background:linear-gradient(160deg,#0f3d2e,#1d3557 60%,#2a7f9e)}
-.wrap{max-width:720px;margin:0 auto;padding:0 14px 40px}
+.food{background:linear-gradient(160deg,#8e2a1d,#e08e0b)}.xmas{background:linear-gradient(160deg,#0f3d2e,#1d3557 60%,#2a7f9e)}.bird{background:linear-gradient(160deg,#4a3b2a,#2a7f9e)}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 30px}
 h2{font-size:21px;color:var(--navy);margin:26px 0 8px}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 12px;text-align:center}
-.card .e{font-size:44px;line-height:1.1}.card b{display:block;font-size:17px;color:var(--navy);margin-top:4px}.card span{font-size:14px;color:#555}
-.card.star{border:2px solid var(--red)}.badge{display:inline-block;background:var(--red);color:#fff;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700}
-.box{background:#fff;border:1px solid var(--line);border-left:6px solid var(--sea);border-radius:10px;padding:10px 14px;margin:10px 0}
-.box ul{margin:4px 0 0 1.2em;padding:0}
+.dish{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}.dish.star{border:2px solid var(--red)}
+.dish h3{margin:0;font-size:18px;color:var(--navy)}.dish p{margin:2px 0 6px;font-size:15px}
+.badge{display:inline-block;background:var(--red);color:#fff;border-radius:10px;padding:0 9px;font-size:12px;font-weight:700;vertical-align:middle}
+.pics{display:flex;gap:6px;margin:6px 0}.pics figure{flex:1;margin:0;min-width:0}.pics img{width:100%;height:170px;object-fit:cover;border-radius:8px;display:block}.pics figcaption{font-size:11px;color:#777;margin-top:2px}
+.box{background:#fff;border:1px solid var(--line);border-left:6px solid var(--sea);border-radius:10px;padding:10px 14px;margin:10px 0}.box.warn{border-left-color:var(--red)}
+.box ul{margin:4px 0 0 1.2em;padding:0}.box h3{margin:0 0 2px;font-size:17px;color:var(--navy)}
 .note{font-size:13px;color:#777}
 .nav{text-align:center;margin:20px 0}.nav a{display:inline-block;background:var(--navy);color:#fff;text-decoration:none;border-radius:22px;padding:8px 18px;margin:4px;font-weight:700}
 </style></head><body>
 <div class="hero food"><h1>🍽 當天吃什麼</h1><p>12:00 湖南小館｜基隆第一家湘菜館，30 年老店</p></div>
 <div class="wrap">
-<h2>招牌菜</h2>
-<div class="cards">
-<div class="card star"><div class="e">🍗</div><b>左宗棠雞</b><span>各家報導與食記都列為必點</span><br><span class="badge">招牌</span></div>
-<div class="card"><div class="e">🍖</div><b>京都子排</b><span>老師傅手路菜</span></div>
-<div class="card"><div class="e">🍲</div><b>茶樹菇燉全雞</b><span>老師傅手路菜</span></div>
-<div class="card"><div class="e">🍤</div><b>脆皮功夫蝦球</b><span>食記形容脆皮彈牙</span></div>
-</div>
-<div class="box"><b>吃飯小提醒</b><ul>
-<li>5 人一桌合菜，一桌 $1200，包含在報名費內</li>
-<li>湘菜常見偏辣，我們會請餐廳準備<b>不辣的菜</b>，小孩、長輩都吃得下</li>
-<li>素食與忌口，報名時先告訴我們</li>
-<li>餐廳離基隆塔、麗都都只有 170 m，吃完散步就到</li></ul></div>
-<p class="note">菜色資料來自媒體報導與網友食記；當天實際上桌的菜以餐廳準備為準。</p>
+<div class="box"><ul><li>5 人一桌合菜，一桌 $1200，包含在報名費內</li><li>餐廳離基隆塔、麗都只有 170 m，吃完散步就到</li></ul></div>
+<h2>招牌與人氣菜色</h2>
+<div class="dish star"><h3>🍗 左宗棠雞 <span class="badge">招牌</span></h3><p>各家報導與食記都列為必點。酥炸雞塊裹上鹹香微甜的蒜薑醬汁，食記形容帶一點微辣，我們會請餐廳調成不辣。</p><div class="pics"><figure><img src="https://farm66.static.flickr.com/65535/52777603738_25202c1945_b.jpg" alt="左宗棠雞" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure><figure><img src="https://farm66.static.flickr.com/65535/52777537510_664a2e997f_b.jpg" alt="左宗棠雞" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure></div></div><div class="dish star"><h3>🍤 彈牙脆皮蝦球 <span class="badge">招牌</span></h3><p>外層裹吐司丁、炸得酥脆，內餡蝦肉彈牙，小朋友會搶著吃。</p><div class="pics"><figure><img src="https://farm66.static.flickr.com/65535/52777603583_103804845b_b.jpg" alt="脆皮蝦球" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure><figure><img src="https://farm66.static.flickr.com/65535/52777603523_8ce55abb0a_b.jpg" alt="脆皮蝦球" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure></div></div><div class="dish"><h3>🥟 小籠包 </h3><p>皮薄、肉餡鹹香、湯汁多，食記特別提到「居然還有小籠包」。</p><div class="pics"><figure><img src="https://farm66.static.flickr.com/65535/52777537260_e2822752aa_b.jpg" alt="小籠包" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure></div></div><div class="dish"><h3>🍖 自製紅燒肉 </h3><p>店家自製，食記形容味道介於紅糟肉與鹹豬肉之間，搭蒜泥醋醬。</p><div class="pics"><figure><img src="https://farm66.static.flickr.com/65535/52777379754_441de1f51e_b.jpg" alt="紅燒肉" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure></div></div><div class="dish"><h3>🐟 糖醋魚片 </h3><p>魚片炸得酥脆不腥，酸甜醬汁開胃。食記說這道不算湘菜，但一樣好吃，小孩長輩都適合。</p><div class="pics"><figure><img src="https://farm66.static.flickr.com/65535/52777537690_4d31d54568_b.jpg" alt="糖醋魚片" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure></div></div><div class="dish"><h3>🍤 江浙燻魚 </h3><p>草魚先炸後與蔥薑拌炒，酥脆、酸甜、醬香濃。</p><div class="pics"><figure><img src="https://farm66.static.flickr.com/65535/52777124181_4c49687005_b.jpg" alt="江浙燻魚" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure></div></div><div class="dish"><h3>🍚 蝦仁蛋炒飯 </h3><p>粒粒分明、鍋氣足，有蝦仁與蔥花，每桌都需要一盤。</p><div class="pics"><figure><img src="https://farm66.static.flickr.com/65535/52777603798_cd33b3aabc_b.jpg" alt="蝦仁蛋炒飯" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure></div></div><div class="dish"><h3>🥬 涼拌白菜心 </h3><p>清脆酸甜，加花生與豆乾絲，解膩。</p><div class="pics"><figure><img src="https://farm66.static.flickr.com/65535/52777537345_8e55fa26ab_b.jpg" alt="涼拌白菜心" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure></div></div><div class="dish"><h3>🥖 炸銀絲卷 </h3><p>外酥內軟，帶麥香與微甜，食記說店家不附煉乳。</p><div class="pics"><figure><img src="https://farm66.static.flickr.com/65535/52777380079_604f927bf8_b.jpg" alt="炸銀絲卷" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：包子爸食記</figcaption></figure></div></div><div class="dish"><h3>🍲 京都子排、茶樹菇燉全雞 </h3><p>民視、鏡週刊報導列為老師傅手路菜的必點。這兩道我沒找到可用的照片，當天是否有上桌以餐廳安排為準。</p><div class="pics"></div></div>
+<div class="box warn"><b>🌶 辣不辣？</b>肥腸臭豆腐乾鍋食記形容偏酸、微辣，不在我們的建議名單內。我們請餐廳準備不辣的合菜，素食與忌口報名時先告知。</div>
+<p class="note">菜色與照片來源：<a href="https://gurunews.tw/keelung-hunan-restaurant/" target="_blank" rel="noopener">包子爸食記</a>、<a href="https://www.ftvnews.com.tw/news/detail/2025115W0233" target="_blank" rel="noopener">民視新聞網</a>、<a href="https://www.mirrormedia.mg/story/20250114food001" target="_blank" rel="noopener">鏡週刊</a>。當天實際上桌的菜以餐廳準備為準。</p>
 </div>
 
-<div class="hero xmas"><h1>🎄 耶誕裝置看什麼</h1><p>基隆海洋廣場｜17 公尺巨型聖誕樹與「海羊」光影展</p></div>
+<div class="hero xmas"><h1>🎄 耶誕裝置看什麼</h1><p>基隆海洋廣場｜17 公尺聖誕樹與「海羊」光影展</p></div>
 <div class="wrap">
-<h2>順路就能逛</h2>
+<div class="box"><h3>🎄 17 公尺巨型聖誕樹</h3><ul><li>位在海洋廣場，緊鄰第一站陽明館，下車走過去就到。</li><li>是這次展覽的最大亮點，主辦單位與媒體都列為必拍。</li></ul><div class="pics"><figure><img src="https://supertaste-images.tvbs.com.tw/api/v1/images/01a2275b5a6b730b96ac0c67d99633de.jpg?w=1000&q=75" alt="聖誕樹" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：食尚玩家</figcaption></figure><figure><img src="https://supertaste-images.tvbs.com.tw/api/v1/images/01a22735968d719b86cdb6b4c0c87ddf.jpg?w=1000&q=75" alt="聖誕樹" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：食尚玩家</figcaption></figure></div></div>
+<div class="box"><h3>🐑 主角「海羊」與 11 位夥伴</h3><ul><li>基隆市文化觀光局與義大利藝術家 Lucas Zanotto 合作，共 12 款角色，以基隆港灣與海洋為靈感。</li><li>造型簡潔、色彩鮮明，夜間亮燈更可愛。</li><li>望仔 Gazer、浪標 Bobber、笑星 Smiley 已在海洋廣場，其餘角色分布在沿線。</li></ul><div class="pics"><figure><img src="https://supertaste-images.tvbs.com.tw/api/v1/images/01a22735961c7318a7d0a2875d94174e.jpg?w=1000&q=75" alt="海羊" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：食尚玩家</figcaption></figure><figure><img src="https://supertaste-images.tvbs.com.tw/api/v1/images/01a22735962c724fa7f2b03c58f40e6d.jpg?w=1000&q=75" alt="海羊" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：食尚玩家</figcaption></figure></div></div>
+<div class="box"><h3>🌉 延伸到田寮河</h3><ul><li>光影從海洋廣場延伸到田寮河，沿途有港務局連通道、富狗橋、金雞橋與河岸長廊。</li><li>想多逛的人，午餐後可自行前往。</li></ul><div class="pics"><figure><img src="https://supertaste-images.tvbs.com.tw/api/v1/images/01a2273595fb7227afc1ae9e8493abf5.jpg?w=1000&q=75" alt="田寮河光影" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：食尚玩家</figcaption></figure><figure><img src="https://supertaste-images.tvbs.com.tw/api/v1/images/01a22735967f716ba5d45552e3173f4a.jpg?w=1000&q=75" alt="田寮河光影" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"><figcaption>圖片：食尚玩家</figcaption></figure></div></div>
+<div class="box"><h3>🎁 海羊尋友任務（週六、日限定）</h3>找到 3 個藝術角色合照並發 1 則公開貼文，到基隆微風東岸可抽限定別針扭蛋，活動到 2027/1/24。<br>12/25 是週五，不在任務推出日，想玩的人可另找週末再來。</div>
+<div class="box"><b>展期與時間</b><ul><li>展期到 2027/2/28，免費拍照。</li><li>我們沒有找到官方公布的點燈或開放時段，也沒查到 12/25 當天在海洋廣場另有排定的活動或表演，出發前會在 LINE 群組再確認。</li></ul></div>
+<p class="note">資料來源：<a href="https://supertaste.tvbs.com.tw/travel/362682" target="_blank" rel="noopener">食尚玩家</a>、<a href="https://www.marieclaire.com.tw/lifestyle/travel/97238" target="_blank" rel="noopener">美麗佳人</a>。</p>
+</div>
+
+<div class="hero bird"><h1>🦅 基隆的老鷹</h1><p>冬天在海洋廣場上空看黑鳶</p></div>
+<div class="wrap">
 <div class="box"><ul>
-<li><b>17 公尺巨型聖誕樹</b>：在海洋廣場，緊鄰第一站陽明館，下車走過去就到，是這次展覽的最大亮點。</li>
-<li><b>LOOK! KEELUNG 奇幻基隆</b>：基隆市文化觀光局與義大利藝術家 Lucas Zanotto 合作，主角「海羊」加上 11 位夥伴，其中望仔、浪標、笑星已在海洋廣場。</li>
-<li><b>免費拍照</b>：展期到 2027/2/28。</li>
-<li><b>延伸看點</b>：光影從海洋廣場延伸到田寮河，沿途有港務局連通道、富狗橋、金雞橋與河岸長廊，想多逛的人午餐後可自行前往。</li></ul></div>
-<div class="box"><b>想拍好看一點</b><ul>
-<li>我們 10:10 到海洋廣場，天光好，適合拍全家福與樹的全景。</li>
-<li>夜間點燈效果比較好，想看夜景的人可以活動結束後自行安排。</li></ul></div>
-<div class="box"><b>海羊尋友任務（週六、日限定）</b><br>找到 3 個藝術角色合照並發 1 則公開貼文，到基隆微風東岸可抽限定別針扭蛋，活動到 2027/1/24。<br>12/25 是週五，不在任務推出日，想玩的人另找週末再來。</div>
-<p class="note">資料來源：<a href="https://supertaste.tvbs.com.tw/travel/362682" target="_blank" rel="noopener">食尚玩家</a>、<a href="https://www.marieclaire.com.tw/lifestyle/travel/97238" target="_blank" rel="noopener">美麗佳人</a>。點燈與開放時段文章未寫，出發前建議再確認。</p>
+<li>基隆港邊的老鷹主要是<b>黑鳶</b>，最常在<b>海洋廣場</b>與港區上空盤旋。</li>
+<li>約每年 <b>10 月到隔年 3 月</b>最容易看到，12 月正是季節。</li>
+<li>東北季風強的日子，或連續下雨後放晴的上午到中午，老鷹會乘風群聚。2024/11 曾拍到海洋廣場上空 50 多隻，鳥會紀錄過同時最多 65 隻。</li>
+<li>牠們是自然出沒，<b>不保證當天看得到</b>，我們 10:10 到海洋廣場，運氣好就能抬頭看到。</li></ul></div>
+<p class="note">資料來源：<a href="https://udn.com/news/story/7470/8380902" target="_blank" rel="noopener">聯合新聞網</a>、<a href="https://uptogo.com.tw/%e7%a7%91%e5%ad%b8/%e5%8b%95%e7%89%a9/%e5%9f%ba%e9%9a%86%e6%9c%89%e8%80%81%e9%b7%b9%e5%97%8e%ef%bc%9f/" target="_blank" rel="noopener">UpToGo</a>。</p>
 <div class="nav"><a href="index.html">📋 看當天行程</a><a href="attractions.html">📍 景點說明</a></div>
 </div></body></html>
