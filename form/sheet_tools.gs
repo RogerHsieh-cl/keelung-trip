@@ -418,7 +418,7 @@ function writePayments_(ss, people, fee) {
     sh.getRange('A2').setFormula('=SUM(F' + FIRST + ':F' + last + ')');
     sh.getRange('B2').setFormula('=SUM(G' + FIRST + ':G' + last + ')');
     sh.getRange('C2').setFormula('=A2-B2');
-    sh.getRange('D2').setFormula('=SUMPRODUCT((F' + FIRST + ':F' + last + '>0)*(N(+G' + FIRST + ':G' + last + ')>=F' + FIRST + ':F' + last + '))');
+    sh.getRange('D2').setFormula('=SUMPRODUCT((F' + FIRST + ':F' + last + '>0)*(G' + FIRST + ':G' + last + '<>"")*(G' + FIRST + ':G' + last + '>=F' + FIRST + ':F' + last + '))');
     sh.getRange(FIRST, 1, n, 9).setValues(rows);
     for (var i = 0; i < n; i++) {
       var r = FIRST + i;
