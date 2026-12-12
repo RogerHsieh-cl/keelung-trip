@@ -16,6 +16,13 @@
  * 資料只在你自己的 Google 帳號內處理，本程式不會傳送到任何地方。
  */
 
+/**
+ * 建議：從試算表的「擴充功能 → Apps Script」開啟本程式（綁定試算表），下面這行留空即可。
+ * 如果是在 script.google.com 另外建立的獨立專案，會出現「Cannot read properties of null」，
+ * 這時請把試算表網址中 /d/ 與 /edit 之間那一串貼在下面的引號裡。
+ */
+var SPREADSHEET_ID = '';
+
 var DEFAULT_EVENT_DATE = new Date(2026, 11, 25); // 活動日，用來算年齡
 var DEFAULT_TABLE_SIZE = 10;                     // 每桌人數
 var DEFAULT_FEE = 200;                           // 報名費
@@ -29,6 +36,13 @@ var SHEET_MANUAL = '手動新增人員';
 var ID_PATTERN = /^[A-Za-z][A-Da-d1289][0-9]{8}$/;
 
 /** 每次打開試算表：加選單並自動更新所有統計分頁。 */
+function getSS_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss && SPREADSHEET_ID) ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  if (!ss) throw new Error('找不到試算表：請從試算表的「擴充功能 → Apps Script」開啟本程式，或在程式最上方填入 SPREADSHEET_ID。');
+  return ss;
+}
+
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('基隆行')
     .addItem('重新整理統計與桌次', 'buildAnalysis')
@@ -43,7 +57,7 @@ function onFormSubmit(e) {
 
 /** 只要執行一次：建立「新報名送出就自動更新」的觸發條件。 */
 function installTriggers() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSS_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'onFormSubmit') ScriptApp.deleteTrigger(t);
   });
@@ -55,7 +69,7 @@ function buildAnalysis() {
 }
 
 function run_(focus) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = getSS_();
   var src = findResponseSheet_(ss);
   if (!src) throw new Error('找不到報名回覆分頁（需要有「代表人姓名」欄位）。請在報名回覆的試算表裡執行。');
 
