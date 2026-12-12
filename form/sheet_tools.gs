@@ -102,48 +102,64 @@ function readSetting_(sheet, cell, dflt) {
 function readPeople_(src, ss, eventDate) {
   var values = src.getDataRange().getValues();
   var headers = values[0];
-  function col(prefix) {
-    for (var j = 0; j < headers.length; j++) {
-      if (String(headers[j]).indexOf(prefix) === 0) return j;
-    }
-    return -1;
+  // 表單改過版時，舊欄位會留在右邊，形成好幾組相同標題的欄位；每一組都要讀。
+  var starts = [];
+  for (var j = 0; j < headers.length; j++) {
+    if (String(headers[j]).indexOf('代表人姓名') === 0) starts.push(j);
   }
-  var c = {
-    name: col('代表人姓名'), id: col('代表人身分證字號'), birth: col('代表人出生日期'),
-    identity: col('身分'), go: col('怎麼去基隆'), back: col('怎麼回家'),
-    diet: col('飲食需求'), mobility: col('行動需求'), note: col('備註'), extra: col('第 6 位以後')
-  };
+  var groups = starts.map(function (st, gi) {
+    var stop = gi + 1 < starts.length ? starts[gi + 1] : headers.length;
+    function col(prefix) {
+      for (var k = st; k < stop; k++) {
+        if (String(headers[k]).indexOf(prefix) === 0) return k;
+      }
+      return -1;
+    }
+    return {
+      col: col,
+      name: st, id: col('代表人身分證字號'), birth: col('代表人出生日期'),
+      identity: col('身分'), go: col('怎麼去基隆'), back: col('怎麼回家'),
+      diet: col('飲食需求'), mobility: col('行動需求'), note: col('備註'),
+      extra: col('第 6 位以後'), oldCompanions: col('同行者保險資料')
+    };
+  });
   var people = [];
   for (var i = 1; i < values.length; i++) {
     var row = values[i];
-    var repName = clean_(row[c.name]);
-    if (!repName) continue;
-    var fam = 'F' + (i + 1); // 以回覆表的列號當家庭編號，方便對照
-    var shared = {
-      fam: fam,
-      identity: c.identity >= 0 ? clean_(row[c.identity]) : '',
-      go: c.go >= 0 ? clean_(row[c.go]) : '',
-      back: c.back >= 0 ? clean_(row[c.back]) : '',
-      diet: c.diet >= 0 ? clean_(row[c.diet]) : '',
-      mobility: c.mobility >= 0 ? clean_(row[c.mobility]) : '',
-      note: c.note >= 0 ? clean_(row[c.note]) : ''
-    };
-    people.push(makePerson_(shared, '代表人', repName, row[c.id], row[c.birth], eventDate));
-    for (var k = 1; k <= 5; k++) {
-      var cn = col('同行者' + k + ' 姓名'), ci = col('同行者' + k + ' 身分證字號'), cb = col('同行者' + k + ' 出生日期');
-      if (cn < 0) continue;
-      var nm = clean_(row[cn]);
-      if (!nm) continue;
-      people.push(makePerson_(shared, '同行者', nm, row[ci], row[cb], eventDate));
-    }
-    if (c.extra >= 0 && clean_(row[c.extra])) {
-      var lines = String(row[c.extra]).split(/\r?\n/);
-      for (var m = 0; m < lines.length; m++) {
-        var line = clean_(lines[m]);
-        if (!line) continue;
-        var parts = line.split(/[\/／,，]/);
-        people.push(makePerson_(shared, '同行者', clean_(parts[0]), parts[1], parts[2], eventDate));
+    for (var gi = 0; gi < groups.length; gi++) {
+      var c = groups[gi];
+      var repName = clean_(row[c.name]);
+      if (!repName) continue;
+      var fam = 'F' + (i + 1); // 以回覆表的列號當家庭編號，方便對照
+      var shared = {
+        fam: fam,
+        identity: c.identity >= 0 ? clean_(row[c.identity]) : '',
+        go: c.go >= 0 ? clean_(row[c.go]) : '',
+        back: c.back >= 0 ? clean_(row[c.back]) : '',
+        diet: c.diet >= 0 ? clean_(row[c.diet]) : '',
+        mobility: c.mobility >= 0 ? clean_(row[c.mobility]) : '',
+        note: c.note >= 0 ? clean_(row[c.note]) : ''
+      };
+      people.push(makePerson_(shared, '代表人', repName, c.id >= 0 ? row[c.id] : '', c.birth >= 0 ? row[c.birth] : '', eventDate));
+      for (var k = 1; k <= 5; k++) {
+        var cn = c.col('同行者' + k + ' 姓名'), ci = c.col('同行者' + k + ' 身分證字號'), cb = c.col('同行者' + k + ' 出生日期');
+        if (cn < 0) continue;
+        var nm = clean_(row[cn]);
+        if (!nm) continue;
+        people.push(makePerson_(shared, '同行者', nm, ci >= 0 ? row[ci] : '', cb >= 0 ? row[cb] : '', eventDate));
       }
+      // 第 6 位以後，以及舊版表單的單一「同行者保險資料」欄：每行一人，姓名／身分證／生日
+      [c.extra, c.oldCompanions].forEach(function (ce) {
+        if (ce < 0 || !clean_(row[ce])) return;
+        String(row[ce]).split(/\r?\n/).forEach(function (raw) {
+          var line = clean_(raw);
+          if (!line) return;
+          var parts = line.split(/[\/／,，]/);
+          var p2 = makePerson_(shared, '同行者', clean_(parts[0]), parts[1], parts[2], eventDate);
+          if (ce === c.oldCompanions) p2.note = (p2.note ? p2.note + '；' : '') + '舊版表單資料，請核對';
+          people.push(p2);
+        });
+      });
     }
   }
 
