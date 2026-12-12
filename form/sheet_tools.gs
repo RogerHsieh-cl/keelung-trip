@@ -12,6 +12,7 @@
  *   門票名單   需買門票的人（未滿 6 歲免票）
  *   桌次       依家庭安排桌次，同一家人盡量同桌
  *   手動新增人員  傳教士或表單以外的人，自己填，執行後會併入
+ *   家庭對照  姓名＋自訂家庭編號，覆蓋自動分組（分開報名的家人填同一編號）
  *
  * 資料只在你自己的 Google 帳號內處理，本程式不會傳送到任何地方。
  */
@@ -33,6 +34,7 @@ var SHEET_INS = '保險名單';
 var SHEET_TICKET = '門票名單';
 var SHEET_TABLES = '桌次';
 var SHEET_MANUAL = '手動新增人員';
+var SHEET_FAMILY = '家庭對照';
 var ID_PATTERN = /^[A-Za-z][A-Da-d1289][0-9]{8}$/;
 
 /** 每次打開試算表：加選單並自動更新所有統計分頁。 */
@@ -97,6 +99,7 @@ function run_(focus) {
   if (!(eventDate instanceof Date)) eventDate = DEFAULT_EVENT_DATE;
 
   var people = readPeople_(src, ss, eventDate);
+  applyFamilyOverrides_(ss, people);
   checkPeople_(people);
   assignTables_(people, tableSize);
 
@@ -212,6 +215,26 @@ function readPeople_(src, ss, eventDate) {
     }
   }
   return people;
+}
+
+/** 家庭對照分頁：A 姓名、B 家庭編號。有填的覆蓋自動分組，同編號的人視為同一家、同桌。 */
+function applyFamilyOverrides_(ss, people) {
+  var sh = ss.getSheetByName(SHEET_FAMILY);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_FAMILY);
+    sh.getRange(1, 1, 1, 3).setValues([['姓名', '家庭編號（自訂，同編號視為同一家）', '說明']]).setFontWeight('bold').setBackground('#ece8dc');
+    sh.getRange(2, 1, 1, 3).setValues([['（範例）王小明', 'A1', '把分開報名的家人填成同一個編號即可；沒填的維持自動分組']]);
+    sh.setFrozenRows(1);
+    sh.autoResizeColumns(1, 3);
+    return;
+  }
+  if (sh.getLastRow() < 2) return;
+  var map = {};
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
+    var n = clean_(r[0]), f = clean_(r[1]);
+    if (n && f && n.indexOf('（範例') !== 0) map[n] = 'C-' + f;
+  });
+  people.forEach(function (p) { if (map[p.name]) p.fam = map[p.name]; });
 }
 
 function clean_(v) {
