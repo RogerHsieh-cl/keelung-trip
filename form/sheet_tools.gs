@@ -55,13 +55,29 @@ function onFormSubmit(e) {
   run_(false);
 }
 
-/** 只要執行一次：建立「新報名送出就自動更新」的觸發條件。 */
+/** 每 10 分鐘自動更新一次（installTriggers 在無法建立「送出即更新」時的備案）。 */
+function autoRefresh() {
+  run_(false);
+}
+
+/**
+ * 只要執行一次：建立自動更新的觸發條件。
+ * 優先建立「有人送出報名就更新」；若 Google 不允許（獨立專案常見），改為每 10 分鐘更新一次。
+ */
 function installTriggers() {
   var ss = getSS_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'onFormSubmit') ScriptApp.deleteTrigger(t);
+    var h = t.getHandlerFunction();
+    if (h === 'onFormSubmit' || h === 'autoRefresh') ScriptApp.deleteTrigger(t);
   });
-  ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(ss).onFormSubmit().create();
+  try {
+    ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(ss.getId()).onFormSubmit().create();
+    Logger.log('已建立：有人送出報名就自動更新');
+  } catch (e) {
+    Logger.log('無法建立送出即更新（' + e + '），改為每 10 分鐘自動更新。');
+    ScriptApp.newTrigger('autoRefresh').timeBased().everyMinutes(10).create();
+    Logger.log('已建立：每 10 分鐘自動更新');
+  }
 }
 
 function buildAnalysis() {
