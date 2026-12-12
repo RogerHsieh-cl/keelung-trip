@@ -409,26 +409,33 @@ function writeTickets_(ss, people) {
   var keep = {};
   var sh0 = ss.getSheetByName(SHEET_TICKET);
   if (sh0 && sh0.getLastRow() >= 6) {
-    sh0.getRange(6, 1, sh0.getLastRow() - 5, 4).getValues().forEach(function (r) { if (r[3] === true) keep[clean_(r[0])] = true; });
+    sh0.getRange(6, 1, sh0.getLastRow() - 5, 5).getValues().forEach(function (r) { if (r[3] === true || r[4] === true) keep[clean_(r[0])] = true; });
   }
   var sh = resetSheet_(ss, SHEET_TICKET);
   var A = "'" + SHEET_ALL + "'!";
-  sh.getRange(1, 1, 1, 4).setValues([['未滿 6 歲（免票）', '65 歲以上', '其他（6–64 歲）', '需買門票合計']]).setFontWeight('bold').setBackground('#ece8dc');
+  sh.getRange(1, 1, 1, 4).setValues([['未滿 6 歲（免票）', '65 歲以上（免票）', '需買票（其他）', '總人數']]).setFontWeight('bold').setBackground('#ece8dc');
   sh.getRange('A2').setFormula('=COUNTIF(' + A + 'G2:G,"未滿6歲")');
   sh.getRange('B2').setFormula('=COUNTIF(' + A + 'G2:G,"65歲以上")');
-  sh.getRange('D2').setFormula('=COUNTA(' + A + 'C2:C)-A2');
-  sh.getRange('C2').setFormula('=D2-B2');
+  sh.getRange('D2').setFormula('=COUNTA(' + A + 'C2:C)');
+  sh.getRange('C2').setFormula('=D2-A2-B2');
   sh.getRange(2, 1, 1, 4).setFontWeight('bold').setHorizontalAlignment('center');
-  sh.getRange(5, 1, 1, 4).setValues([['姓名', '年齡', '年齡層', '已購票確認']]).setFontWeight('bold').setBackground('#ece8dc');
-  var rows = people.filter(function (p) { return p.name && p.tier !== '未滿6歲'; }).map(function (p) {
-    return [p.name, p.age, p.tier, keep[p.name] === true];
-  });
+  sh.getRange(3, 1, 1, 5).merge().setValue('入場提醒：未滿 6 歲免票，請帶健保卡；65 歲以上免票（陽明海洋文化藝術館），入場時需出示身分證件。').setFontColor('#c0392b').setFontWeight('bold').setWrap(true);
+  sh.getRange(5, 1, 1, 5).setValues([['姓名', '年齡', '年齡層', '票別／入場須帶', '已確認（購票／證件）']]).setFontWeight('bold').setBackground('#ece8dc');
+  function kind(p) {
+    if (p.tier === '未滿6歲') return 0;
+    if (p.tier === '65歲以上') return 1;
+    return 2;
+  }
+  var label = ['免票（帶健保卡）', '免票（帶身分證件）', '需購票'];
+  var sorted = people.filter(function (p) { return p.name; }).sort(function (a, b) { return kind(b) - kind(a); });
+  var rows = sorted.map(function (p) { return [p.name, p.age, p.tier, label[kind(p)], keep[p.name] === true]; });
   if (rows.length) {
-    sh.getRange(6, 1, rows.length, 4).setValues(rows);
-    sh.getRange(6, 4, rows.length, 1).insertCheckboxes();
+    sh.getRange(6, 1, rows.length, 5).setValues(rows);
+    sh.getRange(6, 5, rows.length, 1).insertCheckboxes();
+    sorted.forEach(function (p, i) { if (kind(p) < 2) sh.getRange(6 + i, 1, 1, 4).setBackground('#e8f0fe'); });
   }
   sh.setFrozenRows(5);
-  sh.setColumnWidth(1, 140); sh.setColumnWidth(2, 120); sh.setColumnWidth(3, 130); sh.setColumnWidth(4, 130);
+  sh.setColumnWidth(1, 150); sh.setColumnWidth(2, 120); sh.setColumnWidth(3, 130); sh.setColumnWidth(4, 170); sh.setColumnWidth(5, 170);
 }
 
 /** 收費確認：以家庭為單位（可用「家庭對照」合併）。未滿 6 歲、傳教士免繳。已收欄位以付款代表人姓名為鍵，重算時保留。 */
@@ -503,13 +510,13 @@ function writeCosts_(ss) {
   sh.getRange(2, 1, 5, 5).setValues([
     ['午餐：菜費（每桌）', price[0], '', '', '桌數＝全部人員的最大桌次；8 人份約 2,500、10 人份約 3,000，請依餐廳報價改單價'],
     ['午餐：加點（每桌）', price[1], '', '', '白飯、主食、飲料等，先抓估計值'],
-    ['陽明館門票（每人）', price[2], '', '', '未滿 6 歲免票；團體票價以承辦人員確認為準'],
+    ['陽明館門票（每人）', price[2], '', '', '未滿 6 歲、65 歲以上免票；團體票價以承辦人員確認為準'],
     ['活動保險（每人）', price[3], '', '', '全部人員都保；單價為估計值，請依保險公司報價改'],
     ['其他（雜支，總額）', price[4], '', '', '交通補助、小禮物等']
   ]);
   sh.getRange('C2').setFormula('=MAX(' + A + 'O2:O)');
   sh.getRange('C3').setFormula('=C2');
-  sh.getRange('C4').setFormula('=COUNTA(' + A + 'C2:C)-COUNTIF(' + A + 'G2:G,"未滿6歲")');
+  sh.getRange('C4').setFormula('=COUNTA(' + A + 'C2:C)-COUNTIF(' + A + 'G2:G,"未滿6歲")-COUNTIF(' + A + 'G2:G,"65歲以上")');
   sh.getRange('C5').setFormula('=COUNTA(' + A + 'C2:C)');
   sh.getRange('C6').setValue(1);
   for (var r = 2; r <= 6; r++) sh.getRange(r, 4).setFormula('=B' + r + '*C' + r);
@@ -586,13 +593,13 @@ function writeStats_(ss, eventDate, tableSize, fee, people) {
     ['S', '報名費（元／人）', fee, ''],
     ['H', '一、人數'],
     ['B', '總人數', '=COUNTA(' + A + 'C2:C)', '含傳教士、手動新增', 'total'],
-    ['R', '未滿 6 歲', '=COUNTIF(' + A + 'G2:G,"未滿6歲")', '免票、免報名費', 'u6'],
+    ['R', '未滿 6 歲', '=COUNTIF(' + A + 'G2:G,"未滿6歲")', '免票、免報名費；入場帶健保卡', 'u6'],
     ['R', '6–11 歲', '=COUNTIF(' + A + 'G2:G,"6–11歲")', ''],
     ['R', '12–64 歲', '=COUNTIF(' + A + 'G2:G,"12–64歲")', ''],
-    ['R', '65 歲以上', '=COUNTIF(' + A + 'G2:G,"65歲以上")', '長輩'],
+    ['R', '65 歲以上', '=COUNTIF(' + A + 'G2:G,"65歲以上")', '陽明館免票，入場出示身分證件', 'o65'],
     ['R', '年齡待確認', '=COUNTIF(' + A + 'G2:G,"待確認")', '缺生日或格式錯誤'],
     ['H', '二、門票、保險、報名費'],
-    ['R', '需買門票人數', '={total}-{u6}', '總人數扣掉未滿 6 歲', 'ticket'],
+    ['R', '需買門票人數', '={total}-{u6}-{o65}', '總人數扣掉未滿 6 歲與 65 歲以上（兩者免票）', 'ticket'],
     ['R', '保險人數', '={total}', '全部都要投保'],
     ['R', '傳教士人數', '=COUNTIF(' + A + 'B2:B,"傳教士")', '角色欄為「傳教士」，免報名費', 'mis'],
     ['R', '需繳報名費人數', '={total}-{u6}-{mis}', '扣掉未滿 6 歲與傳教士', 'payers'],
