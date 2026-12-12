@@ -12,6 +12,7 @@
  *   門票名單   需買門票的人（未滿 6 歲免票）
  *   桌次       依家庭安排桌次，同一家人盡量同桌
  *   手動新增人員  傳教士或表單以外的人，自己填，執行後會併入
+ *   收費確認  每個家庭一列：應繳人數、應收金額；「已收金額、收款日、備註」自己填，重算不會被蓋掉
  *   家庭對照  姓名＋自訂家庭編號，覆蓋自動分組（分開報名的家人填同一編號）
  *
  * 資料只在你自己的 Google 帳號內處理，本程式不會傳送到任何地方。
@@ -35,6 +36,7 @@ var SHEET_TICKET = '門票名單';
 var SHEET_TABLES = '桌次';
 var SHEET_MANUAL = '手動新增人員';
 var SHEET_FAMILY = '家庭對照';
+var SHEET_PAY = '收費確認';
 var ID_PATTERN = /^[A-Za-z][A-Da-d1289][0-9]{8}$/;
 
 /** 每次打開試算表：加選單並自動更新所有統計分頁。 */
@@ -107,6 +109,7 @@ function run_(focus) {
   writeInsurance_(ss);
   writeTickets_(ss);
   writeTables_(ss, people);
+  writePayments_(ss, people, fee);
   writeStats_(ss, eventDate, tableSize, fee, people);
   if (focus) ss.setActiveSheet(ss.getSheetByName(SHEET_STATS));
 }
@@ -375,6 +378,64 @@ function writeTickets_(ss) {
   sh.getRange('A2').setFormula("=IFERROR(FILTER({'" + SHEET_ALL + "'!C2:C, '" + SHEET_ALL + "'!F2:F, '" + SHEET_ALL + "'!G2:G, '" + SHEET_ALL + "'!A2:A}, '" + SHEET_ALL + "'!C2:C<>\"\", '" + SHEET_ALL + "'!G2:G<>\"未滿6歲\"), \"\")");
   sh.setFrozenRows(1);
   sh.setColumnWidth(1, 140);
+}
+
+/** 收費確認：以家庭為單位（可用「家庭對照」合併）。未滿 6 歲、傳教士免繳。已收欄位以付款代表人姓名為鍵，重算時保留。 */
+function writePayments_(ss, people, fee) {
+  var HR = 4, FIRST = HR + 1; // 第 4 列標題，第 5 列起資料
+  // 欄位：A 家庭編號 B 付款代表人 C 成員 D 需繳人數 E 免繳人數 F 應收金額 G 已收金額(自填) H 收款日(自填) I 備註(自填)
+  var keep = {};
+  var old = ss.getSheetByName(SHEET_PAY);
+  if (old && old.getLastRow() >= FIRST) {
+    old.getRange(FIRST, 1, old.getLastRow() - FIRST + 1, 9).getValues().forEach(function (r) {
+      var k = clean_(r[1]);
+      if (k && (r[6] !== '' || r[7] !== '' || r[8] !== '')) keep[k] = { paid: r[6], date: r[7], note: r[8] };
+    });
+  }
+  var fams = {}, order = [];
+  people.forEach(function (p) {
+    if (!fams[p.fam]) { fams[p.fam] = []; order.push(p.fam); }
+    fams[p.fam].push(p);
+  });
+  var rows = order.map(function (f) {
+    var m = fams[f];
+    var payer = m[0].name;
+    for (var i = 0; i < m.length; i++) if (m[i].role === '代表人') { payer = m[i].name; break; }
+    var need = 0, free = 0;
+    m.forEach(function (p) {
+      if (p.tier === '未滿6歲' || p.role === '傳教士' || p.identity === '傳教士') free++; else need++;
+    });
+    var names = m.map(function (p) { return p.name; }).join('、');
+    var k = keep[payer] || { paid: '', date: '', note: '' };
+    return [f, payer, names, need, free, '', k.paid, k.date, k.note];
+  });
+  var sh = resetSheet_(ss, SHEET_PAY);
+  var n = rows.length, last = FIRST + n - 1;
+  sh.getRange(1, 1, 1, 4).setValues([['應收合計', '已收合計', '尚未收', '已收齊家庭數']]).setFontWeight('bold').setBackground('#ece8dc');
+  var header = ['家庭編號', '付款代表人', '成員', '需繳人數', '免繳人數', '應收金額', '已收金額（自填）', '收款日（自填）', '備註（自填）'];
+  sh.getRange(HR, 1, 1, header.length).setValues([header]).setFontWeight('bold').setBackground('#ece8dc');
+  if (n) {
+    sh.getRange('A2').setFormula('=SUM(F' + FIRST + ':F' + last + ')');
+    sh.getRange('B2').setFormula('=SUM(G' + FIRST + ':G' + last + ')');
+    sh.getRange('C2').setFormula('=A2-B2');
+    sh.getRange('D2').setFormula('=SUMPRODUCT((F' + FIRST + ':F' + last + '>0)*(N(+G' + FIRST + ':G' + last + ')>=F' + FIRST + ':F' + last + '))');
+    sh.getRange(FIRST, 1, n, 9).setValues(rows);
+    for (var i = 0; i < n; i++) {
+      var r = FIRST + i;
+      sh.getRange(r, 6).setFormula('=D' + r + '*\'' + SHEET_STATS + '\'!$B$3');
+    }
+    sh.getRange(FIRST, 7, n, 3).setBackground('#fff8dc');
+    sh.getRange(FIRST, 8, n, 1).setNumberFormat('yyyy-mm-dd');
+    var five = sh.getRange(FIRST, 1, n, 6), R = String(FIRST);
+    sh.setConditionalFormatRules([
+      SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($F' + R + '>0,$G' + R + '<>"",$G' + R + '>=$F' + R + ')').setBackground('#d9ead3').setRanges([five]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($F' + R + '>0,$G' + R + '<>"",$G' + R + '<$F' + R + ')').setBackground('#fce5cd').setRanges([five]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($F' + R + '>0,$G' + R + '="")').setBackground('#f4cccc').setRanges([five]).build()
+    ]);
+  }
+  sh.setFrozenRows(HR);
+  sh.autoResizeColumns(1, 9);
+  sh.setColumnWidth(3, 260);
 }
 
 function writeTables_(ss, people) {
