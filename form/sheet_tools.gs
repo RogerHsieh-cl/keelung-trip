@@ -529,25 +529,50 @@ function writeCosts_(ss) {
   sh.setFrozenRows(1);
 }
 
+function tallyDiet_(list) {
+  var c = {}, order = [];
+  list.forEach(function (p) {
+    String(p.diet || '').split(/[、,，;；\/\n]+/).forEach(function (t) {
+      t = clean_(t);
+      if (!t || t === '無' || t === '沒有' || t === '無特殊需求') return;
+      if (!c[t]) { c[t] = 0; order.push(t); }
+      c[t]++;
+    });
+  });
+  return order.map(function (t) { return t + ' ×' + c[t]; }).join('、');
+}
+
+/** 桌次：每桌一個區塊，標題列顯示人數、飲食統計、行動需求；整份可直接給餐廳與帶隊人員看。 */
 function writeTables_(ss, people) {
   var sh = resetSheet_(ss, SHEET_TABLES);
-  var sorted = people.slice().sort(function (a, b) {
-    return (a.table - b.table) || (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : 0);
+  var tables = {};
+  people.forEach(function (p) { (tables[p.table] = tables[p.table] || []).push(p); });
+  var keys = Object.keys(tables).map(Number).sort(function (a, b) { return a - b; });
+  var cols = 6, r = 1;
+  // 全體飲食統計（點餐用）
+  var allDiet = tallyDiet_(people) || '無';
+  sh.getRange(r, 1, 1, cols).merge().setValue('全體飲食需求（點餐用）：' + allDiet).setFontWeight('bold').setBackground('#fff2cc').setWrap(true);
+  r += 2;
+  keys.forEach(function (k) {
+    var m = tables[k].slice().sort(function (a, b) { return a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : 0; });
+    var mob = m.filter(function (p) { return p.mobility; }).length;
+    var kids = m.filter(function (p) { return p.tier === '未滿6歲' || p.tier === '6–11歲'; }).length;
+    var elders = m.filter(function (p) { return p.tier === '65歲以上'; }).length;
+    var diet = tallyDiet_(m);
+    var title = '第 ' + k + ' 桌　' + m.length + ' 人（小孩 ' + kids + '、65 歲以上 ' + elders + '）　飲食：' + (diet || '無') + '　行動需求：' + (mob ? mob + ' 位' : '無');
+    sh.getRange(r, 1, 1, cols).merge().setValue(title).setFontWeight('bold').setFontColor('#ffffff').setBackground('#5b3f8c').setWrap(true);
+    r++;
+    sh.getRange(r, 1, 1, cols).setValues([['姓名', '家庭', '年齡', '年齡層', '飲食需求', '行動需求']]).setFontWeight('bold').setBackground('#ece8dc');
+    r++;
+    var rows = m.map(function (p) { return [p.name, p.fam, p.age, p.tier, p.diet, p.mobility]; });
+    sh.getRange(r, 1, rows.length, cols).setValues(rows);
+    m.forEach(function (p, i) {
+      if (p.diet || p.mobility) sh.getRange(r + i, 1, 1, cols).setBackground('#fce5cd');
+    });
+    r += rows.length + 1;
   });
-  var header = ['桌次', '家庭編號', '姓名', '年齡', '年齡層', '飲食需求', '行動需求'];
-  sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold').setBackground('#ece8dc');
-  var rows = [], counts = {};
-  sorted.forEach(function (p) {
-    counts[p.table] = (counts[p.table] || 0) + 1;
-    rows.push([p.table, p.fam, p.name, p.age, p.tier, p.diet, p.mobility]);
-  });
-  if (rows.length) sh.getRange(2, 1, rows.length, header.length).setValues(rows);
-  // 右側：每桌人數
-  var keys = Object.keys(counts).map(Number).sort(function (a, b) { return a - b; });
-  sh.getRange(1, 9, 1, 2).setValues([['桌次', '人數']]).setFontWeight('bold').setBackground('#ece8dc');
-  if (keys.length) sh.getRange(2, 9, keys.length, 2).setValues(keys.map(function (k) { return [k, counts[k]]; }));
-  sh.setFrozenRows(1);
-  sh.autoResizeColumns(1, header.length);
+  sh.setColumnWidth(1, 110); sh.setColumnWidth(2, 80); sh.setColumnWidth(3, 60);
+  sh.setColumnWidth(4, 100); sh.setColumnWidth(5, 140); sh.setColumnWidth(6, 360);
 }
 
 function writeStats_(ss, eventDate, tableSize, fee, people) {
