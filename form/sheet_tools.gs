@@ -553,42 +553,56 @@ function writeTables_(ss, people) {
 function writeStats_(ss, eventDate, tableSize, fee, people) {
   var sh = resetSheet_(ss, SHEET_STATS);
   var A = "'" + SHEET_ALL + "'!";
-  var rows = [
-    ['活動日期（算年齡用）', eventDate, '可修改，按「基隆行」重新整理'],
-    ['每桌人數', tableSize, '可修改'],
-    ['報名費（元／人）', fee, '可修改'],
-    ['', '', ''],
-    ['總人數', '=COUNTA(' + A + 'C2:C)', '含傳教士、手動新增'],
-    ['　未滿 6 歲', '=COUNTIF(' + A + 'G2:G,"未滿6歲")', '免票、免報名費'],
-    ['　6–11 歲', '=COUNTIF(' + A + 'G2:G,"6–11歲")', ''],
-    ['　12–64 歲', '=COUNTIF(' + A + 'G2:G,"12–64歲")', ''],
-    ['　65 歲以上', '=COUNTIF(' + A + 'G2:G,"65歲以上")', '長輩'],
-    ['　年齡待確認', '=COUNTIF(' + A + 'G2:G,"待確認")', '缺生日或格式錯誤'],
-    ['12 歲以下（小孩）', '=B6+B7', ''],
-    ['', '', ''],
-    ['需買門票人數', '=B5-B6', '總人數扣掉未滿 6 歲'],
-    ['保險人數', '=B5', '全部都要投保'],
-    ['傳教士人數', '=COUNTIF(' + A + 'B2:B,"傳教士")', '角色欄為「傳教士」'],
-    ['需繳報名費人數', '=B5-B6-B15', '扣掉未滿 6 歲與傳教士'],
-    ['報名費收入（元）', '=B16*B3', ''],
-    ['', '', ''],
-    ['教會成員', '=COUNTIF(' + A + 'H2:H,"教會成員")', ''],
-    ['非成員', '=COUNTIF(' + A + 'H2:H,"非成員*")', ''],
-    ['搭火車團體', '=COUNTIF(' + A + 'I2:I,"搭火車*")', '依「怎麼去基隆」'],
-    ['開車', '=COUNTIF(' + A + 'I2:I,"開車")', ''],
-    ['自行前往', '=COUNTIF(' + A + 'I2:I,"自行前往*")', ''],
-    ['', '', ''],
-    ['桌數（只看人數）', '=ROUNDUP(B5/B2,0)', ''],
-    ['桌數（家庭同桌排法）', '=MAX(' + A + 'O2:O)', '看「桌次」分頁'],
-    ['家庭數', '=SUMPRODUCT((' + A + 'A2:A<>"")/COUNTIF(' + A + 'A2:A,' + A + 'A2:A&""))', ''],
-    ['資料有問題的人數', '=COUNTIF(' + A + 'N2:N,"<>OK")-COUNTBLANK(' + A + 'N2:N)-1', '看「全部人員」紅色列']
+  // 第 1–3 列固定為設定（B1 活動日、B2 每桌人數、B3 報名費），其他程式會讀取，不要搬動。
+  // 以 {key} 代表該列的列號，下面公式可互相引用。
+  var spec = [
+    ['S', '活動日期（算年齡用）', eventDate, '黃底可改，改完按「基隆行」更新'],
+    ['S', '每桌人數', tableSize, ''],
+    ['S', '報名費（元／人）', fee, ''],
+    ['H', '一、人數'],
+    ['B', '總人數', '=COUNTA(' + A + 'C2:C)', '含傳教士、手動新增', 'total'],
+    ['R', '未滿 6 歲', '=COUNTIF(' + A + 'G2:G,"未滿6歲")', '免票、免報名費', 'u6'],
+    ['R', '6–11 歲', '=COUNTIF(' + A + 'G2:G,"6–11歲")', ''],
+    ['R', '12–64 歲', '=COUNTIF(' + A + 'G2:G,"12–64歲")', ''],
+    ['R', '65 歲以上', '=COUNTIF(' + A + 'G2:G,"65歲以上")', '長輩'],
+    ['R', '年齡待確認', '=COUNTIF(' + A + 'G2:G,"待確認")', '缺生日或格式錯誤'],
+    ['H', '二、門票、保險、報名費'],
+    ['R', '需買門票人數', '={total}-{u6}', '總人數扣掉未滿 6 歲', 'ticket'],
+    ['R', '保險人數', '={total}', '全部都要投保'],
+    ['R', '傳教士人數', '=COUNTIF(' + A + 'B2:B,"傳教士")', '角色欄為「傳教士」，免報名費', 'mis'],
+    ['R', '需繳報名費人數', '={total}-{u6}-{mis}', '扣掉未滿 6 歲與傳教士', 'payers'],
+    ['B', '報名費應收（元）', '={payers}*B3', '詳見「收費確認」'],
+    ['H', '三、身分與交通'],
+    ['R', '教會成員', '=COUNTIF(' + A + 'H2:H,"教會成員")', ''],
+    ['R', '非成員', '=COUNTIF(' + A + 'H2:H,"非成員*")', ''],
+    ['R', '搭火車團體', '=COUNTIF(' + A + 'I2:I,"搭火車*")', '依「怎麼去基隆」'],
+    ['R', '開車', '=COUNTIF(' + A + 'I2:I,"開車")', ''],
+    ['R', '自行前往', '=COUNTIF(' + A + 'I2:I,"自行前往*")', ''],
+    ['H', '四、桌次與家庭'],
+    ['R', '桌數', '=MAX(' + A + 'O2:O)', '家庭同桌排法，詳見「桌次」'],
+    ['R', '家庭數', '=SUMPRODUCT((' + A + 'A2:A<>"")/COUNTIF(' + A + 'A2:A,' + A + 'A2:A&""))', '可用「家庭對照」合併'],
+    ['H', '五、資料檢查'],
+    ['B', '資料有問題的人數', '=COUNTIFS(' + A + 'C2:C,"<>",' + A + 'N2:N,"<>OK")', '0 代表全部正常；不為 0 請看「全部人員」紅色列', 'bad']
   ];
-  var n = rows.length;
-  var range = sh.getRange(1, 1, n, 3);
-  var formulas = rows.map(function (r) { return [r[0], r[1], r[2]]; });
-  range.setValues(formulas);
+  var keys = {};
+  spec.forEach(function (r, i) { if (r[4]) keys[r[4]] = i + 1; });
+  var vals = spec.map(function (r) {
+    if (r[0] === 'H') return [r[1], '', ''];
+    var v = r[2];
+    if (typeof v === 'string' && v.charAt(0) === '=') v = v.replace(/\{(\w+)\}/g, function (m, k) { return 'B' + keys[k]; });
+    return [r[1], v, r[3]];
+  });
+  sh.getRange(1, 1, vals.length, 3).setValues(vals);
+  spec.forEach(function (r, i) {
+    var row = i + 1, rg = sh.getRange(row, 1, 1, 3);
+    if (r[0] === 'H') rg.setBackground('#5b3f8c').setFontColor('#ffffff').setFontWeight('bold');
+    if (r[0] === 'B') sh.getRange(row, 1, 1, 2).setFontWeight('bold');
+    if (r[0] === 'R') sh.getRange(row, 1).setHorizontalAlignment('right');
+    if (r[0] !== 'H') sh.getRange(row, 3).setFontColor('#777777');
+  });
   sh.getRange('B1').setNumberFormat('yyyy-mm-dd');
   sh.getRange(1, 1, 3, 2).setBackground('#fff3b0');
-  sh.getRange(5, 1, 1, 2).setFontWeight('bold');
-  sh.setColumnWidth(1, 200); sh.setColumnWidth(2, 110); sh.setColumnWidth(3, 260);
+  sh.getRange(1, 2, vals.length, 1).setHorizontalAlignment('right');
+  sh.getRange(keys.bad, 2).setFontColor('#cc0000');
+  sh.setColumnWidth(1, 210); sh.setColumnWidth(2, 110); sh.setColumnWidth(3, 330);
 }
