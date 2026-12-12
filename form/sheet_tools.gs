@@ -108,12 +108,13 @@ function run_(focus) {
   assignTables_(people, tableSize);
 
   writeAll_(ss, people);
-  writeInsurance_(ss);
-  writeTickets_(ss);
+  writeInsurance_(ss, people);
+  writeTickets_(ss, people);
   writeTables_(ss, people);
   writePayments_(ss, people, fee);
   writeCosts_(ss);
   writeStats_(ss, eventDate, tableSize, fee, people);
+  orderSheets_(ss, src);
   if (focus) ss.setActiveSheet(ss.getSheetByName(SHEET_STATS));
 }
 
@@ -365,22 +366,69 @@ function writeAll_(ss, people) {
   }
 }
 
-function writeInsurance_(ss) {
-  var sh = resetSheet_(ss, SHEET_INS);
-  sh.getRange(1, 1, 1, 3).setValues([['姓名', '身分證字號', '出生日期']]).setFontWeight('bold').setBackground('#ece8dc');
-  sh.getRange('A2').setFormula("=IFERROR(FILTER({'" + SHEET_ALL + "'!C2:C, '" + SHEET_ALL + "'!D2:D, '" + SHEET_ALL + "'!E2:E}, '" + SHEET_ALL + "'!C2:C<>\"\"), \"\")");
-  sh.getRange('B:B').setNumberFormat('@');
-  sh.getRange('C:C').setNumberFormat('yyyy-mm-dd');
-  sh.setFrozenRows(1);
-  sh.setColumnWidth(1, 140); sh.setColumnWidth(2, 160); sh.setColumnWidth(3, 120);
+/** 分頁順序：輸入類在前，輸出類在後。 */
+function orderSheets_(ss, src) {
+  var order = [src.getName(), SHEET_FAMILY, SHEET_MANUAL, SHEET_STATS, SHEET_ALL, SHEET_INS, SHEET_TICKET, SHEET_COST, SHEET_PAY, SHEET_TABLES];
+  var pos = 1, active = ss.getActiveSheet();
+  order.forEach(function (n) {
+    var sh = ss.getSheetByName(n);
+    if (!sh) return;
+    ss.setActiveSheet(sh);
+    ss.moveActiveSheet(pos++);
+  });
+  if (active) ss.setActiveSheet(active);
 }
 
-function writeTickets_(ss) {
-  var sh = resetSheet_(ss, SHEET_TICKET);
-  sh.getRange(1, 1, 1, 4).setValues([['姓名', '年齡', '年齡層', '家庭編號']]).setFontWeight('bold').setBackground('#ece8dc');
-  sh.getRange('A2').setFormula("=IFERROR(FILTER({'" + SHEET_ALL + "'!C2:C, '" + SHEET_ALL + "'!F2:F, '" + SHEET_ALL + "'!G2:G, '" + SHEET_ALL + "'!A2:A}, '" + SHEET_ALL + "'!C2:C<>\"\", '" + SHEET_ALL + "'!G2:G<>\"未滿6歲\"), \"\")");
+/** 讀取舊分頁的「確認」勾選：回傳 {key: true}。key 取自 keyCol（1 起算），勾選在 chkCol。 */
+function readChecks_(ss, name, keyCol, chkCol) {
+  var out = {}, sh = ss.getSheetByName(name);
+  if (!sh || sh.getLastRow() < 2) return out;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(keyCol, chkCol)).getValues();
+  v.forEach(function (r) { if (r[chkCol - 1] === true) out[clean_(r[keyCol - 1])] = true; });
+  return out;
+}
+
+function writeInsurance_(ss, people) {
+  var keep = readChecks_(ss, SHEET_INS, 2, 4); // 以身分證字號為鍵
+  var sh = resetSheet_(ss, SHEET_INS);
+  sh.getRange(1, 1, 1, 4).setValues([['姓名', '身分證字號', '出生日期', '已確認投保']]).setFontWeight('bold').setBackground('#ece8dc');
+  var rows = people.filter(function (p) { return p.name; }).map(function (p) {
+    return [p.name, p.id, p.birth || '', keep[p.id] === true];
+  });
+  if (rows.length) {
+    sh.getRange(2, 1, rows.length, 4).setValues(rows);
+    sh.getRange(2, 2, rows.length, 1).setNumberFormat('@');
+    sh.getRange(2, 3, rows.length, 1).setNumberFormat('yyyy-mm-dd');
+    sh.getRange(2, 4, rows.length, 1).insertCheckboxes();
+  }
   sh.setFrozenRows(1);
-  sh.setColumnWidth(1, 140);
+  sh.setColumnWidth(1, 140); sh.setColumnWidth(2, 160); sh.setColumnWidth(3, 120); sh.setColumnWidth(4, 110);
+}
+
+function writeTickets_(ss, people) {
+  var keep = {};
+  var sh0 = ss.getSheetByName(SHEET_TICKET);
+  if (sh0 && sh0.getLastRow() >= 6) {
+    sh0.getRange(6, 1, sh0.getLastRow() - 5, 4).getValues().forEach(function (r) { if (r[3] === true) keep[clean_(r[0])] = true; });
+  }
+  var sh = resetSheet_(ss, SHEET_TICKET);
+  var A = "'" + SHEET_ALL + "'!";
+  sh.getRange(1, 1, 1, 4).setValues([['未滿 6 歲（免票）', '65 歲以上', '其他（6–64 歲）', '需買門票合計']]).setFontWeight('bold').setBackground('#ece8dc');
+  sh.getRange('A2').setFormula('=COUNTIF(' + A + 'G2:G,"未滿6歲")');
+  sh.getRange('B2').setFormula('=COUNTIF(' + A + 'G2:G,"65歲以上")');
+  sh.getRange('D2').setFormula('=COUNTA(' + A + 'C2:C)-A2');
+  sh.getRange('C2').setFormula('=D2-B2');
+  sh.getRange(2, 1, 1, 4).setFontWeight('bold').setHorizontalAlignment('center');
+  sh.getRange(5, 1, 1, 4).setValues([['姓名', '年齡', '年齡層', '已購票確認']]).setFontWeight('bold').setBackground('#ece8dc');
+  var rows = people.filter(function (p) { return p.name && p.tier !== '未滿6歲'; }).map(function (p) {
+    return [p.name, p.age, p.tier, keep[p.name] === true];
+  });
+  if (rows.length) {
+    sh.getRange(6, 1, rows.length, 4).setValues(rows);
+    sh.getRange(6, 4, rows.length, 1).insertCheckboxes();
+  }
+  sh.setFrozenRows(5);
+  sh.setColumnWidth(1, 140); sh.setColumnWidth(2, 120); sh.setColumnWidth(3, 130); sh.setColumnWidth(4, 130);
 }
 
 /** 收費確認：以家庭為單位（可用「家庭對照」合併）。未滿 6 歲、傳教士免繳。已收欄位以付款代表人姓名為鍵，重算時保留。 */
