@@ -13,6 +13,7 @@
  *   桌次       依家庭安排桌次，同一家人盡量同桌
  *   手動新增人員  傳教士或表單以外的人，自己填，執行後會併入
  *   收費確認  每個家庭一列：應繳人數、應收金額；「已收金額、收款日、備註」自己填，重算不會被蓋掉
+ *   支出預估  午餐、門票、保險的預估支出，扣掉報名費後＝教會需補貼；黃底單價可改，重算會保留
  *   家庭對照  姓名＋自訂家庭編號，覆蓋自動分組（分開報名的家人填同一編號）
  *
  * 資料只在你自己的 Google 帳號內處理，本程式不會傳送到任何地方。
@@ -37,6 +38,7 @@ var SHEET_TABLES = '桌次';
 var SHEET_MANUAL = '手動新增人員';
 var SHEET_FAMILY = '家庭對照';
 var SHEET_PAY = '收費確認';
+var SHEET_COST = '支出預估';
 var ID_PATTERN = /^[A-Za-z][A-Da-d1289][0-9]{8}$/;
 
 /** 每次打開試算表：加選單並自動更新所有統計分頁。 */
@@ -110,6 +112,7 @@ function run_(focus) {
   writeTickets_(ss);
   writeTables_(ss, people);
   writePayments_(ss, people, fee);
+  writeCosts_(ss);
   writeStats_(ss, eventDate, tableSize, fee, people);
   if (focus) ss.setActiveSheet(ss.getSheetByName(SHEET_STATS));
 }
@@ -436,6 +439,46 @@ function writePayments_(ss, people, fee) {
   sh.setFrozenRows(HR);
   sh.autoResizeColumns(1, 9);
   sh.setColumnWidth(3, 260);
+}
+
+/** 支出預估：單價（黃底）可自行修改，重算時保留。數量全部連動「全部人員」。 */
+function writeCosts_(ss) {
+  var DEF = [3000, 300, 100, 60, 0]; // 每桌菜費、每桌加點(白飯/主食/飲料)、門票單價、保險每人、其他
+  var old = ss.getSheetByName(SHEET_COST), price = DEF.slice();
+  if (old && old.getLastRow() >= 6) {
+    var ov = old.getRange(2, 2, 5, 1).getValues();
+    for (var i = 0; i < 5; i++) if (ov[i][0] !== '' && !isNaN(Number(ov[i][0]))) price[i] = Number(ov[i][0]);
+  }
+  var A = "'" + SHEET_ALL + "'!";
+  var sh = resetSheet_(ss, SHEET_COST);
+  sh.getRange(1, 1, 1, 5).setValues([['項目', '單價（自填）', '數量', '小計', '說明']]).setFontWeight('bold').setBackground('#ece8dc');
+  sh.getRange(2, 1, 5, 5).setValues([
+    ['午餐：菜費（每桌）', price[0], '', '', '桌數＝全部人員的最大桌次；8 人份約 2,500、10 人份約 3,000，請依餐廳報價改單價'],
+    ['午餐：加點（每桌）', price[1], '', '', '白飯、主食、飲料等，先抓估計值'],
+    ['陽明館門票（每人）', price[2], '', '', '未滿 6 歲免票；團體票價以承辦人員確認為準'],
+    ['活動保險（每人）', price[3], '', '', '全部人員都保；單價為估計值，請依保險公司報價改'],
+    ['其他（雜支，總額）', price[4], '', '', '交通補助、小禮物等']
+  ]);
+  sh.getRange('C2').setFormula('=MAX(' + A + 'O2:O)');
+  sh.getRange('C3').setFormula('=C2');
+  sh.getRange('C4').setFormula('=COUNTA(' + A + 'C2:C)-COUNTIF(' + A + 'G2:G,"未滿6歲")');
+  sh.getRange('C5').setFormula('=COUNTA(' + A + 'C2:C)');
+  sh.getRange('C6').setValue(1);
+  for (var r = 2; r <= 6; r++) sh.getRange(r, 4).setFormula('=B' + r + '*C' + r);
+  sh.getRange('A7:E7').setValues([['總支出', '', '', '', '']]).setFontWeight('bold');
+  sh.getRange('D7').setFormula('=SUM(D2:D6)');
+  sh.getRange('A9:E9').setValues([['收入：報名費（應收）', '', '', '', '來自「收費確認」；未滿 6 歲、傳教士免繳']]);
+  sh.getRange('D9').setFormula("='" + SHEET_PAY + "'!A2");
+  sh.getRange('A10:E10').setValues([['收入：報名費（已收）', '', '', '', '']]);
+  sh.getRange('D10').setFormula("='" + SHEET_PAY + "'!B2");
+  sh.getRange('A12:E12').setValues([['教會需補貼（總支出 − 應收報名費）', '', '', '', '收齊後的預估補貼金額']]).setFontWeight('bold').setBackground('#fff2cc');
+  sh.getRange('D12').setFormula('=D7-D9').setFontWeight('bold').setBackground('#fff2cc');
+  sh.getRange('A13:E13').setValues([['目前實際缺口（總支出 − 已收）', '', '', '', '']]);
+  sh.getRange('D13').setFormula('=D7-D10');
+  sh.getRange('B2:B6').setBackground('#fff8dc');
+  sh.getRange('B2:D13').setNumberFormat('#,##0');
+  sh.setColumnWidth(1, 260); sh.setColumnWidth(5, 420);
+  sh.setFrozenRows(1);
 }
 
 function writeTables_(ss, people) {
