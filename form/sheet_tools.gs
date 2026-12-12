@@ -1,0 +1,373 @@
+/**
+ * 基隆一日遊：報名回覆統計與桌次工具（Google Apps Script）
+ *
+ * 用法：開啟報名回覆的 Google 試算表 → 擴充功能 → Apps Script → 貼上本程式 → 儲存
+ *       → 先執行 buildAnalysis（第一次要授權），再執行 installTriggers（讓新報名一進來就自動更新）。
+ *       之後每次打開試算表也會自動重新整理；上方的「基隆行」選單可手動更新。
+ *
+ * 會新增這些分頁（每次執行都會重建，除「手動新增人員」「統計」的設定外不會動你的原始資料）：
+ *   統計       總人數、年齡分組、門票數、保險人數、報名費、桌數、資料檢查
+ *   全部人員   一人一列：家庭、姓名、身分證、生日、年齡、年齡層、桌次、檢查
+ *   保險名單   姓名／身分證／生日（可直接整欄複製）
+ *   門票名單   需買門票的人（未滿 6 歲免票）
+ *   桌次       依家庭安排桌次，同一家人盡量同桌
+ *   手動新增人員  傳教士或表單以外的人，自己填，執行後會併入
+ *
+ * 資料只在你自己的 Google 帳號內處理，本程式不會傳送到任何地方。
+ */
+
+var DEFAULT_EVENT_DATE = new Date(2026, 11, 25); // 活動日，用來算年齡
+var DEFAULT_TABLE_SIZE = 10;                     // 每桌人數
+var DEFAULT_FEE = 200;                           // 報名費
+var FREE_UNDER_AGE = 6;                          // 未滿幾歲免票、免報名費
+var SHEET_STATS = '統計';
+var SHEET_ALL = '全部人員';
+var SHEET_INS = '保險名單';
+var SHEET_TICKET = '門票名單';
+var SHEET_TABLES = '桌次';
+var SHEET_MANUAL = '手動新增人員';
+var ID_PATTERN = /^[A-Za-z][A-Da-d1289][0-9]{8}$/;
+
+/** 每次打開試算表：加選單並自動更新所有統計分頁。 */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('基隆行')
+    .addItem('重新整理統計與桌次', 'buildAnalysis')
+    .addToUi();
+  try { run_(false); } catch (e) { Logger.log('自動更新失敗：' + e); }
+}
+
+/** 有人送出報名表時自動更新（需先執行一次 installTriggers）。 */
+function onFormSubmit(e) {
+  run_(false);
+}
+
+/** 只要執行一次：建立「新報名送出就自動更新」的觸發條件。 */
+function installTriggers() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'onFormSubmit') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(ss).onFormSubmit().create();
+}
+
+function buildAnalysis() {
+  run_(true);
+}
+
+function run_(focus) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var src = findResponseSheet_(ss);
+  if (!src) throw new Error('找不到報名回覆分頁（需要有「代表人姓名」欄位）。請在報名回覆的試算表裡執行。');
+
+  // 設定：沿用統計分頁上已有的值
+  var oldStats = ss.getSheetByName(SHEET_STATS);
+  var eventDate = readSetting_(oldStats, 'B1', DEFAULT_EVENT_DATE);
+  var tableSize = Number(readSetting_(oldStats, 'B2', DEFAULT_TABLE_SIZE)) || DEFAULT_TABLE_SIZE;
+  var fee = Number(readSetting_(oldStats, 'B3', DEFAULT_FEE)) || DEFAULT_FEE;
+  if (!(eventDate instanceof Date)) eventDate = DEFAULT_EVENT_DATE;
+
+  var people = readPeople_(src, ss, eventDate);
+  checkPeople_(people);
+  assignTables_(people, tableSize);
+
+  writeAll_(ss, people);
+  writeInsurance_(ss);
+  writeTickets_(ss);
+  writeTables_(ss, people);
+  writeStats_(ss, eventDate, tableSize, fee, people);
+  if (focus) ss.setActiveSheet(ss.getSheetByName(SHEET_STATS));
+}
+
+// ---------- 讀取 ----------
+
+function findResponseSheet_(ss) {
+  var sheets = ss.getSheets();
+  for (var i = 0; i < sheets.length; i++) {
+    var lastCol = sheets[i].getLastColumn();
+    if (lastCol < 1 || sheets[i].getLastRow() < 1) continue;
+    var headers = sheets[i].getRange(1, 1, 1, lastCol).getValues()[0];
+    for (var j = 0; j < headers.length; j++) {
+      if (String(headers[j]).indexOf('代表人姓名') === 0) return sheets[i];
+    }
+  }
+  return null;
+}
+
+function readSetting_(sheet, cell, dflt) {
+  if (!sheet) return dflt;
+  var v = sheet.getRange(cell).getValue();
+  return (v === '' || v === null) ? dflt : v;
+}
+
+function readPeople_(src, ss, eventDate) {
+  var values = src.getDataRange().getValues();
+  var headers = values[0];
+  function col(prefix) {
+    for (var j = 0; j < headers.length; j++) {
+      if (String(headers[j]).indexOf(prefix) === 0) return j;
+    }
+    return -1;
+  }
+  var c = {
+    name: col('代表人姓名'), id: col('代表人身分證字號'), birth: col('代表人出生日期'),
+    identity: col('身分'), go: col('怎麼去基隆'), back: col('怎麼回家'),
+    diet: col('飲食需求'), mobility: col('行動需求'), note: col('備註'), extra: col('第 6 位以後')
+  };
+  var people = [];
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    var repName = clean_(row[c.name]);
+    if (!repName) continue;
+    var fam = 'F' + (i + 1); // 以回覆表的列號當家庭編號，方便對照
+    var shared = {
+      fam: fam,
+      identity: c.identity >= 0 ? clean_(row[c.identity]) : '',
+      go: c.go >= 0 ? clean_(row[c.go]) : '',
+      back: c.back >= 0 ? clean_(row[c.back]) : '',
+      diet: c.diet >= 0 ? clean_(row[c.diet]) : '',
+      mobility: c.mobility >= 0 ? clean_(row[c.mobility]) : '',
+      note: c.note >= 0 ? clean_(row[c.note]) : ''
+    };
+    people.push(makePerson_(shared, '代表人', repName, row[c.id], row[c.birth], eventDate));
+    for (var k = 1; k <= 5; k++) {
+      var cn = col('同行者' + k + ' 姓名'), ci = col('同行者' + k + ' 身分證字號'), cb = col('同行者' + k + ' 出生日期');
+      if (cn < 0) continue;
+      var nm = clean_(row[cn]);
+      if (!nm) continue;
+      people.push(makePerson_(shared, '同行者', nm, row[ci], row[cb], eventDate));
+    }
+    if (c.extra >= 0 && clean_(row[c.extra])) {
+      var lines = String(row[c.extra]).split(/\r?\n/);
+      for (var m = 0; m < lines.length; m++) {
+        var line = clean_(lines[m]);
+        if (!line) continue;
+        var parts = line.split(/[\/／,，]/);
+        people.push(makePerson_(shared, '同行者', clean_(parts[0]), parts[1], parts[2], eventDate));
+      }
+    }
+  }
+
+  // 手動新增人員（傳教士等）
+  var man = ss.getSheetByName(SHEET_MANUAL);
+  if (!man) {
+    man = ss.insertSheet(SHEET_MANUAL);
+    man.getRange(1, 1, 1, 7).setValues([['家庭編號（可空白）', '角色', '姓名', '身分證字號（外籍填居留證或護照）', '出生日期', '身分', '備註']]);
+    man.getRange(2, 1, 1, 7).setValues([['', '傳教士', '（範例，請改成真實資料或刪除）', '', '', '傳教士', '']]);
+    man.setFrozenRows(1);
+  } else if (man.getLastRow() >= 2) {
+    var mv = man.getRange(2, 1, man.getLastRow() - 1, 7).getValues();
+    for (var r = 0; r < mv.length; r++) {
+      var nm2 = clean_(mv[r][2]);
+      if (!nm2 || nm2.indexOf('（範例') === 0) continue;
+      var sh = { fam: clean_(mv[r][0]) || ('M' + (r + 2)), identity: clean_(mv[r][5]), go: '', back: '', diet: '', mobility: '', note: clean_(mv[r][6]) };
+      var p = makePerson_(sh, clean_(mv[r][1]) || '手動', nm2, mv[r][3], mv[r][4], eventDate);
+      p.manual = true;
+      people.push(p);
+    }
+  }
+  return people;
+}
+
+function clean_(v) {
+  return v === null || v === undefined ? '' : String(v).replace(/^\s+|\s+$/g, '');
+}
+
+function makePerson_(shared, role, name, id, birth, eventDate) {
+  var b = parseDate_(birth);
+  var age = b ? ageOn_(b, eventDate) : '';
+  return {
+    fam: shared.fam, role: role, name: name,
+    id: clean_(id).toUpperCase(), birth: b, age: age, tier: tier_(age),
+    identity: shared.identity, go: shared.go, back: shared.back,
+    diet: shared.diet, mobility: shared.mobility, note: shared.note,
+    check: '', table: ''
+  };
+}
+
+function parseDate_(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) return v;
+  var s = clean_(v);
+  if (!s) return null;
+  var m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  var d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function ageOn_(birth, ref) {
+  var age = ref.getFullYear() - birth.getFullYear();
+  var md = (ref.getMonth() - birth.getMonth()) || (ref.getDate() - birth.getDate());
+  if (md < 0) age--;
+  return age;
+}
+
+function tier_(age) {
+  if (age === '') return '待確認';
+  if (age < FREE_UNDER_AGE) return '未滿6歲';
+  if (age < 12) return '6–11歲';
+  if (age < 65) return '12–64歲';
+  return '65歲以上';
+}
+
+// ---------- 檢查與排桌 ----------
+
+function checkPeople_(people) {
+  var seen = {};
+  people.forEach(function (p) {
+    if (p.id) seen[p.id] = (seen[p.id] || 0) + 1;
+  });
+  people.forEach(function (p) {
+    var issues = [];
+    if (!p.id) issues.push('缺身分證');
+    else if (!ID_PATTERN.test(p.id) && !p.manual) issues.push('身分證格式');
+    else if (seen[p.id] > 1) issues.push('身分證重複');
+    if (!p.birth) issues.push('缺生日');
+    p.check = issues.length ? issues.join('、') : 'OK';
+  });
+}
+
+/** 同一家庭盡量同桌：家庭由大到小，放進「剩餘座位剛好夠」的桌；放不下才開新桌。 */
+function assignTables_(people, size) {
+  var fams = {}, order = [];
+  people.forEach(function (p) {
+    if (!fams[p.fam]) { fams[p.fam] = []; order.push(p.fam); }
+    fams[p.fam].push(p);
+  });
+  order.sort(function (a, b) { return fams[b].length - fams[a].length; });
+  var tables = []; // {left: n}
+  order.forEach(function (f) {
+    var members = fams[f];
+    var best = -1;
+    for (var t = 0; t < tables.length; t++) {
+      if (tables[t].left >= members.length && (best < 0 || tables[t].left < tables[best].left)) best = t;
+    }
+    if (best >= 0) {
+      tables[best].left -= members.length;
+      members.forEach(function (p) { p.table = best + 1; });
+    } else if (members.length <= size) {
+      tables.push({ left: size - members.length });
+      members.forEach(function (p) { p.table = tables.length; });
+    } else {
+      // 家庭超過一桌：依序拆開，並在桌次備註
+      members.forEach(function (p) {
+        var t = -1;
+        for (var x = 0; x < tables.length; x++) if (tables[x].left > 0) { t = x; break; }
+        if (t < 0) { tables.push({ left: size }); t = tables.length - 1; }
+        tables[t].left--;
+        p.table = t + 1;
+      });
+    }
+  });
+}
+
+// ---------- 寫出分頁 ----------
+
+function resetSheet_(ss, name) {
+  var sh = ss.getSheetByName(name);
+  if (sh) { sh.clear(); sh.clearFormats(); } else { sh = ss.insertSheet(name); }
+  return sh;
+}
+
+function writeAll_(ss, people) {
+  var sh = resetSheet_(ss, SHEET_ALL);
+  var header = ['家庭編號', '角色', '姓名', '身分證字號', '出生日期', '年齡', '年齡層', '身分', '怎麼去', '怎麼回', '飲食需求', '行動需求', '備註', '檢查', '桌次'];
+  var rows = people.map(function (p) {
+    return [p.fam, p.role, p.name, p.id, p.birth || '', p.age, p.tier, p.identity, p.go, p.back, p.diet, p.mobility, p.note, p.check, p.table];
+  });
+  sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold').setBackground('#ece8dc');
+  if (rows.length) {
+    sh.getRange(2, 1, rows.length, header.length).setValues(rows);
+    sh.getRange(2, 4, rows.length, 1).setNumberFormat('@');
+    sh.getRange(2, 5, rows.length, 1).setNumberFormat('yyyy-mm-dd');
+  }
+  sh.setFrozenRows(1);
+  sh.autoResizeColumns(1, header.length);
+  if (rows.length) {
+    var rule = SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=AND($N2<>"OK",$N2<>"")').setBackground('#f8d7da')
+      .setRanges([sh.getRange(2, 1, rows.length, header.length)]).build();
+    sh.setConditionalFormatRules([rule]);
+  }
+}
+
+function writeInsurance_(ss) {
+  var sh = resetSheet_(ss, SHEET_INS);
+  sh.getRange(1, 1, 1, 3).setValues([['姓名', '身分證字號', '出生日期']]).setFontWeight('bold').setBackground('#ece8dc');
+  sh.getRange('A2').setFormula("=IFERROR(FILTER({'" + SHEET_ALL + "'!C2:C, '" + SHEET_ALL + "'!D2:D, '" + SHEET_ALL + "'!E2:E}, '" + SHEET_ALL + "'!C2:C<>\"\"), \"\")");
+  sh.getRange('B:B').setNumberFormat('@');
+  sh.getRange('C:C').setNumberFormat('yyyy-mm-dd');
+  sh.setFrozenRows(1);
+  sh.setColumnWidth(1, 140); sh.setColumnWidth(2, 160); sh.setColumnWidth(3, 120);
+}
+
+function writeTickets_(ss) {
+  var sh = resetSheet_(ss, SHEET_TICKET);
+  sh.getRange(1, 1, 1, 4).setValues([['姓名', '年齡', '年齡層', '家庭編號']]).setFontWeight('bold').setBackground('#ece8dc');
+  sh.getRange('A2').setFormula("=IFERROR(FILTER({'" + SHEET_ALL + "'!C2:C, '" + SHEET_ALL + "'!F2:F, '" + SHEET_ALL + "'!G2:G, '" + SHEET_ALL + "'!A2:A}, '" + SHEET_ALL + "'!C2:C<>\"\", '" + SHEET_ALL + "'!G2:G<>\"未滿6歲\"), \"\")");
+  sh.setFrozenRows(1);
+  sh.setColumnWidth(1, 140);
+}
+
+function writeTables_(ss, people) {
+  var sh = resetSheet_(ss, SHEET_TABLES);
+  var sorted = people.slice().sort(function (a, b) {
+    return (a.table - b.table) || (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : 0);
+  });
+  var header = ['桌次', '家庭編號', '姓名', '年齡', '年齡層', '飲食需求', '行動需求'];
+  sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold').setBackground('#ece8dc');
+  var rows = [], counts = {};
+  sorted.forEach(function (p) {
+    counts[p.table] = (counts[p.table] || 0) + 1;
+    rows.push([p.table, p.fam, p.name, p.age, p.tier, p.diet, p.mobility]);
+  });
+  if (rows.length) sh.getRange(2, 1, rows.length, header.length).setValues(rows);
+  // 右側：每桌人數
+  var keys = Object.keys(counts).map(Number).sort(function (a, b) { return a - b; });
+  sh.getRange(1, 9, 1, 2).setValues([['桌次', '人數']]).setFontWeight('bold').setBackground('#ece8dc');
+  if (keys.length) sh.getRange(2, 9, keys.length, 2).setValues(keys.map(function (k) { return [k, counts[k]]; }));
+  sh.setFrozenRows(1);
+  sh.autoResizeColumns(1, header.length);
+}
+
+function writeStats_(ss, eventDate, tableSize, fee, people) {
+  var sh = resetSheet_(ss, SHEET_STATS);
+  var A = "'" + SHEET_ALL + "'!";
+  var rows = [
+    ['活動日期（算年齡用）', eventDate, '可修改，按「基隆行」重新整理'],
+    ['每桌人數', tableSize, '可修改'],
+    ['報名費（元／人）', fee, '可修改'],
+    ['', '', ''],
+    ['總人數', '=COUNTA(' + A + 'C2:C)', '含傳教士、手動新增'],
+    ['　未滿 6 歲', '=COUNTIF(' + A + 'G2:G,"未滿6歲")', '免票、免報名費'],
+    ['　6–11 歲', '=COUNTIF(' + A + 'G2:G,"6–11歲")', ''],
+    ['　12–64 歲', '=COUNTIF(' + A + 'G2:G,"12–64歲")', ''],
+    ['　65 歲以上', '=COUNTIF(' + A + 'G2:G,"65歲以上")', '長輩'],
+    ['　年齡待確認', '=COUNTIF(' + A + 'G2:G,"待確認")', '缺生日或格式錯誤'],
+    ['12 歲以下（小孩）', '=B6+B7', ''],
+    ['', '', ''],
+    ['需買門票人數', '=B5-B6', '總人數扣掉未滿 6 歲'],
+    ['保險人數', '=B5', '全部都要投保'],
+    ['傳教士人數', '=COUNTIF(' + A + 'B2:B,"傳教士")', '角色欄為「傳教士」'],
+    ['需繳報名費人數', '=B5-B6-B15', '扣掉未滿 6 歲與傳教士'],
+    ['報名費收入（元）', '=B16*B3', ''],
+    ['', '', ''],
+    ['教會成員', '=COUNTIF(' + A + 'H2:H,"教會成員")', ''],
+    ['非成員', '=COUNTIF(' + A + 'H2:H,"非成員*")', ''],
+    ['搭火車團體', '=COUNTIF(' + A + 'I2:I,"搭火車*")', '依「怎麼去基隆」'],
+    ['開車', '=COUNTIF(' + A + 'I2:I,"開車")', ''],
+    ['自行前往', '=COUNTIF(' + A + 'I2:I,"自行前往*")', ''],
+    ['', '', ''],
+    ['桌數（只看人數）', '=ROUNDUP(B5/B2,0)', ''],
+    ['桌數（家庭同桌排法）', '=MAX(' + A + 'O2:O)', '看「桌次」分頁'],
+    ['家庭數', '=SUMPRODUCT((' + A + 'A2:A<>"")/COUNTIF(' + A + 'A2:A,' + A + 'A2:A&""))', ''],
+    ['資料有問題的人數', '=COUNTIF(' + A + 'N2:N,"<>OK")-COUNTBLANK(' + A + 'N2:N)-1', '看「全部人員」紅色列']
+  ];
+  var n = rows.length;
+  var range = sh.getRange(1, 1, n, 3);
+  var formulas = rows.map(function (r) { return [r[0], r[1], r[2]]; });
+  range.setValues(formulas);
+  sh.getRange('B1').setNumberFormat('yyyy-mm-dd');
+  sh.getRange(1, 1, 3, 2).setBackground('#fff3b0');
+  sh.getRange(5, 1, 1, 2).setFontWeight('bold');
+  sh.setColumnWidth(1, 200); sh.setColumnWidth(2, 110); sh.setColumnWidth(3, 260);
+}
