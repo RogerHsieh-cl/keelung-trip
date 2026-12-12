@@ -368,7 +368,7 @@ function writeAll_(ss, people) {
 
 /** 分頁順序：輸入類在前，輸出類在後。 */
 function orderSheets_(ss, src) {
-  var order = [src.getName(), SHEET_FAMILY, SHEET_MANUAL, SHEET_STATS, SHEET_ALL, SHEET_INS, SHEET_TICKET, SHEET_COST, SHEET_PAY, SHEET_TABLES];
+  var order = [src.getName(), SHEET_FAMILY, SHEET_MANUAL, SHEET_STATS, SHEET_PAY, SHEET_COST, SHEET_INS, SHEET_TICKET, SHEET_TABLES, SHEET_ALL];
   var pos = 1, active = ss.getActiveSheet();
   order.forEach(function (n) {
     var sh = ss.getSheetByName(n);
