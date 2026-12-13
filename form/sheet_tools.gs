@@ -14,7 +14,7 @@
  *   手動新增人員  傳教士或表單以外的人，自己填，執行後會併入
  *   收費確認  每個家庭一列：應繳人數、應收金額；「已收金額、收款日、備註」自己填，重算不會被蓋掉
  *   支出預估  午餐、門票、保險的預估支出，扣掉報名費後＝教會需補貼；黃底單價可改，重算會保留
- *   家庭對照  姓名＋自訂家庭編號，覆蓋自動分組（分開報名的家人填同一編號）
+ *   家庭對照  姓名＋自訂家庭編號＋指定桌次，覆蓋自動分組與排桌
  *
  * 資料只在你自己的 Google 帳號內處理，本程式不會傳送到任何地方。
  */
@@ -111,7 +111,7 @@ function run_(focus) {
   writeAll_(ss, people);
   writeInsurance_(ss, people);
   writeTickets_(ss, people);
-  writeTables_(ss, people);
+  writeTables_(ss, people, tableSize);
   writePayments_(ss, people, fee);
   writeCosts_(ss);
   writeStats_(ss, eventDate, tableSize, fee, people);
@@ -225,24 +225,35 @@ function readPeople_(src, ss, eventDate) {
   return people;
 }
 
-/** 家庭對照分頁：A 姓名、B 家庭編號。有填的覆蓋自動分組，同編號的人視為同一家、同桌。 */
+/** 家庭對照分頁：A 姓名、B 家庭編號（同編號視為同一家）、C 指定桌次（可空白）。
+ *  家庭中只要有一人填了桌次，整個家庭都坐那一桌。 */
 function applyFamilyOverrides_(ss, people) {
   var sh = ss.getSheetByName(SHEET_FAMILY);
   if (!sh) {
     sh = ss.insertSheet(SHEET_FAMILY);
-    sh.getRange(1, 1, 1, 3).setValues([['姓名', '家庭編號（自訂，同編號視為同一家）', '說明']]).setFontWeight('bold').setBackground('#ece8dc');
-    sh.getRange(2, 1, 1, 3).setValues([['（範例）王小明', 'A1', '把分開報名的家人填成同一個編號即可；沒填的維持自動分組']]);
+    sh.getRange(1, 1, 1, 4).setValues([['姓名', '家庭編號（自訂，同編號視為同一家）', '指定桌次（可空白）', '說明']]).setFontWeight('bold').setBackground('#ece8dc');
+    sh.getRange(2, 1, 1, 4).setValues([['（範例）王小明', 'A1', 3, '分開報名的家人填同一個編號；要固定坐哪一桌就填桌次；沒填的由程式自動安排']]);
     sh.setFrozenRows(1);
     sh.autoResizeColumns(1, 3);
     return;
   }
+  // 舊版只有三欄（第 3 欄是「說明」）：插入「指定桌次」欄
+  if (clean_(sh.getRange(1, 3).getValue()) === '說明') {
+    sh.insertColumnBefore(3);
+    sh.getRange(1, 3).setValue('指定桌次（可空白）').setFontWeight('bold').setBackground('#ece8dc');
+  }
   if (sh.getLastRow() < 2) return;
-  var map = {};
-  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
-    var n = clean_(r[0]), f = clean_(r[1]);
-    if (n && f && n.indexOf('（範例') !== 0) map[n] = 'C-' + f;
+  var fam = {}, tab = {};
+  sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function (r) {
+    var n = clean_(r[0]), f = clean_(r[1]), t = Number(r[2]);
+    if (!n || n.indexOf('（範例') === 0) return;
+    if (f) fam[n] = 'C-' + f;
+    if (t > 0) tab[n] = t;
   });
-  people.forEach(function (p) { if (map[p.name]) p.fam = map[p.name]; });
+  people.forEach(function (p) {
+    if (fam[p.name]) p.fam = fam[p.name];
+    if (tab[p.name]) p.fixTable = tab[p.name];
+  });
 }
 
 function clean_(v) {
@@ -326,6 +337,17 @@ function assignTables_(people, size) {
   });
   order.sort(function (a, b) { return fams[b].length - fams[a].length; });
   var tables = []; // {left: n}
+  // 先處理「指定桌次」：家庭中任一人有指定，整個家庭坐那一桌（可超過桌位，由桌次分頁標示）
+  var rest = [];
+  order.forEach(function (f) {
+    var fixed = 0;
+    fams[f].forEach(function (p) { if (!fixed && p.fixTable) fixed = p.fixTable; });
+    if (!fixed) { rest.push(f); return; }
+    while (tables.length < fixed) tables.push({ left: size });
+    tables[fixed - 1].left -= fams[f].length;
+    fams[f].forEach(function (p) { p.table = fixed; });
+  });
+  order = rest;
   order.forEach(function (f) {
     var members = fams[f];
     var best = -1;
@@ -565,7 +587,7 @@ function tallyDiet_(list) {
 }
 
 /** 桌次：每桌一個區塊，標題列顯示人數、飲食統計、行動需求；整份可直接給餐廳與帶隊人員看。 */
-function writeTables_(ss, people) {
+function writeTables_(ss, people, size) {
   var sh = resetSheet_(ss, SHEET_TABLES);
   var tables = {};
   people.forEach(function (p) { (tables[p.table] = tables[p.table] || []).push(p); });
@@ -581,7 +603,7 @@ function writeTables_(ss, people) {
     var kids = m.filter(function (p) { return p.tier === '未滿6歲' || p.tier === '6–11歲'; }).length;
     var elders = m.filter(function (p) { return p.tier === '65歲以上'; }).length;
     var diet = tallyDiet_(m);
-    var title = '第 ' + k + ' 桌　' + m.length + ' 人（小孩 ' + kids + '、65 歲以上 ' + elders + '）　飲食：' + (diet || '無') + '　行動需求：' + (mob ? mob + ' 位' : '無');
+    var title = '第 ' + k + ' 桌　' + m.length + ' 人（小孩 ' + kids + '、65 歲以上 ' + elders + '）　飲食：' + (diet || '無') + '　行動需求：' + (mob ? mob + ' 位' : '無') + (m.length > size ? '　⚠ 超過每桌 ' + size + ' 人' : '');
     sh.getRange(r, 1, 1, cols).merge().setValue(title).setFontWeight('bold').setFontColor('#ffffff').setBackground('#5b3f8c').setWrap(true);
     r++;
     sh.getRange(r, 1, 1, cols).setValues([['姓名', '家庭', '年齡', '年齡層', '飲食需求', '行動需求']]).setFontWeight('bold').setBackground('#ece8dc');
