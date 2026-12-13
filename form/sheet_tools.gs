@@ -29,6 +29,7 @@ var SPREADSHEET_ID = '';
 var DEFAULT_EVENT_DATE = new Date(2026, 11, 25); // 活動日，用來算年齡
 var DEFAULT_TABLE_SIZE = 10;                     // 每桌人數
 var DEFAULT_FEE = 200;                           // 報名費
+var MAX_AGE = 110;                               // 超過視為生日填錯
 var FREE_UNDER_AGE = 6;                          // 未滿幾歲免票、免報名費
 var SHEET_STATS = '統計';
 var SHEET_ALL = '全部人員';
@@ -278,7 +279,7 @@ function ageOn_(birth, ref) {
 }
 
 function tier_(age) {
-  if (age === '') return '待確認';
+  if (age === '' || age < 0 || age > MAX_AGE) return '待確認';
   if (age < FREE_UNDER_AGE) return '未滿6歲';
   if (age < 12) return '6–11歲';
   if (age < 65) return '12–64歲';
@@ -286,6 +287,17 @@ function tier_(age) {
 }
 
 // ---------- 檢查與排桌 ----------
+
+/** 台灣身分證檢查碼（第二碼為 1 或 2 的本國人）。居留證、護照不檢查。 */
+function validTwId_(id) {
+  if (!/^[A-Z][12][0-9]{8}$/.test(id)) return true;
+  var map = { A: 10, B: 11, C: 12, D: 13, E: 14, F: 15, G: 16, H: 17, I: 34, J: 18, K: 19, L: 20, M: 21, N: 22, O: 35, P: 23, Q: 24, R: 25, S: 26, T: 27, U: 28, V: 29, W: 32, X: 30, Y: 31, Z: 33 };
+  var n = map[id.charAt(0)];
+  var sum = Math.floor(n / 10) + (n % 10) * 9;
+  var w = [8, 7, 6, 5, 4, 3, 2, 1, 1];
+  for (var i = 0; i < 9; i++) sum += Number(id.charAt(i + 1)) * w[i];
+  return sum % 10 === 0;
+}
 
 function checkPeople_(people) {
   var seen = {};
@@ -298,6 +310,9 @@ function checkPeople_(people) {
     else if (!ID_PATTERN.test(p.id) && !p.manual) issues.push('身分證格式');
     else if (seen[p.id] > 1) issues.push('身分證重複');
     if (!p.birth) issues.push('缺生日');
+    else if (p.age === '' || p.age < 0) issues.push('生日在活動日之後，請確認年份');
+    else if (p.age > MAX_AGE) issues.push('年齡超過 ' + MAX_AGE + ' 歲，請確認年份');
+    if (p.id && !p.manual && !validTwId_(p.id)) issues.push('身分證檢查碼不符，請確認是否打錯');
     p.check = issues.length ? issues.join('、') : 'OK';
   });
 }
