@@ -712,7 +712,7 @@ function writeTables_(ss, people, size) {
   var tables = {};
   people.forEach(function (p) { (tables[p.table] = tables[p.table] || []).push(p); });
   var keys = Object.keys(tables).map(Number).sort(function (a, b) { return a - b; });
-  var cols = 6, r = 1;
+  var cols = 7, r = 1;
   // 全體飲食統計（點餐用）
   var allDiet = tallyDiet_(people) || '無';
   sh.getRange(r, 1, 1, cols).merge().setValue('全體飲食需求（點餐用）：' + allDiet).setFontWeight('bold').setBackground('#fff2cc').setWrap(true);
@@ -726,17 +726,18 @@ function writeTables_(ss, people, size) {
     var title = '第 ' + k + ' 桌　' + m.length + ' 人（小孩 ' + kids + '、65 歲以上 ' + elders + '）　飲食：' + (diet || '無') + '　行動需求：' + (mob ? mob + ' 位' : '無') + (m.length > size ? '　⚠ 超過每桌 ' + size + ' 人' : '');
     sh.getRange(r, 1, 1, cols).merge().setValue(title).setFontWeight('bold').setFontColor('#ffffff').setBackground('#5b3f8c').setWrap(true);
     r++;
-    sh.getRange(r, 1, 1, cols).setValues([['姓名', '飲食需求', '行動需求', '家庭', '年齡', '年齡層']]).setFontWeight('bold').setBackground('#ece8dc');
+    sh.getRange(r, 1, 1, cols).setValues([['姓名', '飲食需求', '備註', '行動需求', '家庭', '年齡', '年齡層']]).setFontWeight('bold').setBackground('#ece8dc');
     r++;
-    var rows = m.map(function (p) { return [p.name, p.diet, p.mobility, p.fam, p.age, p.tier]; });
+    var rows = m.map(function (p) { return [p.name, p.diet, p.role === '代表人' ? p.note : '', p.mobility, p.fam, p.age, p.tier]; });
     sh.getRange(r, 1, rows.length, cols).setValues(rows);
     m.forEach(function (p, i) {
-      if (p.diet || p.mobility) sh.getRange(r + i, 1, 1, cols).setBackground('#fce5cd');
+      if (p.diet || p.mobility || (p.role === '代表人' && p.note)) sh.getRange(r + i, 1, 1, cols).setBackground('#fce5cd');
     });
     r += rows.length + 1;
   });
-  sh.setColumnWidth(1, 110); sh.setColumnWidth(2, 140); sh.setColumnWidth(3, 360);
-  sh.setColumnWidth(4, 80); sh.setColumnWidth(5, 60); sh.setColumnWidth(6, 100);
+  sh.setColumnWidth(1, 110); sh.setColumnWidth(2, 140); sh.setColumnWidth(3, 240); sh.setColumnWidth(4, 300);
+  sh.setColumnWidth(5, 80); sh.setColumnWidth(6, 60); sh.setColumnWidth(7, 100);
+  sh.getRange(1, 3, r, 2).setWrap(true);
 }
 
 function writeStats_(ss, eventDate, tableSize, fee, people) {
