@@ -40,6 +40,8 @@ var SHEET_MANUAL = '手動新增人員';
 var SHEET_FAMILY = '家庭對照';
 var SHEET_PAY = '收費確認';
 var SHEET_COST = '支出預估';
+var SHEET_TRAIN = '火車票';
+var SHEET_CONTACT = '聯絡名單';
 var ID_PATTERN = /^[A-Za-z][A-Da-d1289][0-9]{8}$/;
 
 /** 每次打開試算表：加選單並自動更新所有統計分頁。 */
@@ -111,7 +113,9 @@ function run_(focus) {
   writeAll_(ss, people);
   writeInsurance_(ss, people);
   writeTickets_(ss, people);
+  writeTrain_(ss, people);
   writeTables_(ss, people, tableSize);
+  writeContacts_(ss, people);
   writePayments_(ss, people, fee);
   writeCosts_(ss);
   writeStats_(ss, eventDate, tableSize, fee, people);
@@ -159,7 +163,7 @@ function readPeople_(src, ss, eventDate) {
     return {
       col: col,
       name: st, id: col('代表人身分證字號'), birth: col('代表人出生日期'),
-      identity: col('身分'), go: col('怎麼去基隆'), back: col('怎麼回家'),
+      phone: col('聯絡電話'), identity: col('身分'), go: col('怎麼去基隆'), back: col('怎麼回家'),
       diet: col('飲食需求'), mobility: col('行動需求'), note: col('備註'),
       extra: col('第 6 位以後'), oldCompanions: col('同行者保險資料')
     };
@@ -179,7 +183,8 @@ function readPeople_(src, ss, eventDate) {
         back: c.back >= 0 ? clean_(row[c.back]) : '',
         diet: c.diet >= 0 ? clean_(row[c.diet]) : '',
         mobility: c.mobility >= 0 ? clean_(row[c.mobility]) : '',
-        note: c.note >= 0 ? clean_(row[c.note]) : ''
+        note: c.note >= 0 ? clean_(row[c.note]) : '',
+        phone: c.phone >= 0 ? clean_(row[c.phone]) : ''
       };
       people.push(makePerson_(shared, '代表人', repName, c.id >= 0 ? row[c.id] : '', c.birth >= 0 ? row[c.birth] : '', eventDate));
       for (var k = 1; k <= 5; k++) {
@@ -267,7 +272,7 @@ function makePerson_(shared, role, name, id, birth, eventDate) {
     fam: shared.fam, role: role, name: name,
     id: clean_(id).toUpperCase(), birth: b, age: age, tier: tier_(age),
     identity: shared.identity, go: shared.go, back: shared.back,
-    diet: shared.diet, mobility: shared.mobility, note: shared.note,
+    diet: shared.diet, mobility: shared.mobility, note: shared.note, phone: shared.phone || '',
     check: '', table: ''
   };
 }
@@ -405,7 +410,7 @@ function writeAll_(ss, people) {
 
 /** 分頁順序：表單回覆、統計、收費、支出、保險、門票、桌次、全部人員，最後是兩個手動填寫的分頁。 */
 function orderSheets_(ss, src) {
-  var order = [src.getName(), SHEET_STATS, SHEET_PAY, SHEET_COST, SHEET_INS, SHEET_TICKET, SHEET_TABLES, SHEET_ALL, SHEET_FAMILY, SHEET_MANUAL];
+  var order = [src.getName(), SHEET_STATS, SHEET_PAY, SHEET_COST, SHEET_INS, SHEET_TICKET, SHEET_TRAIN, SHEET_TABLES, SHEET_CONTACT, SHEET_ALL, SHEET_FAMILY, SHEET_MANUAL];
   var pos = 1, active = ss.getActiveSheet();
   order.forEach(function (n) {
     var sh = ss.getSheetByName(n);
@@ -571,6 +576,105 @@ function writeCosts_(ss) {
   sh.getRange('B2:D13').setNumberFormat('#,##0');
   sh.setColumnWidth(1, 260); sh.setColumnWidth(5, 420);
   sh.setFrozenRows(1);
+}
+
+/** 臺鐵票種：未滿 6 歲免票（出示身分證件）、6–11 歲孩童票（半價）、65 歲以上敬老票、其餘全票。 */
+function trainFare_(p) {
+  if (p.tier === '未滿6歲') return '免票';
+  if (p.tier === '6–11歲') return '孩童票';
+  if (p.tier === '65歲以上') return '敬老票';
+  if (p.tier === '12–64歲') return '全票';
+  return '待確認';
+}
+
+function writeTrain_(ss, people) {
+  var keep = {};
+  var old = ss.getSheetByName(SHEET_TRAIN);
+  var price = '', seniorRate = 0.5, childRate = 0.5;
+  if (old && old.getLastRow() >= 4) {
+    var pv = old.getRange(2, 1, 3, 2).getValues();
+    price = pv[0][1]; childRate = pv[1][1] === '' ? 0.5 : pv[1][1]; seniorRate = pv[2][1] === '' ? 0.5 : pv[2][1];
+  }
+  if (old && old.getLastRow() >= 15) {
+    old.getRange(15, 1, old.getLastRow() - 14, 6).getValues().forEach(function (r) { if (r[5] === true) keep[clean_(r[0])] = true; });
+  }
+  var sh = resetSheet_(ss, SHEET_TRAIN);
+  var types = ['全票', '孩童票', '敬老票', '免票', '待確認'];
+  var go = people.filter(function (p) { return p.name && p.go.indexOf('搭火車') === 0; });
+  var back = people.filter(function (p) { return p.name && p.back.indexOf('火車') >= 0; });
+  function cnt(list, t) { return list.filter(function (p) { return trainFare_(p) === t; }).length; }
+  sh.getRange(1, 1, 4, 3).setValues([
+    ['設定（黃底可改）', '', '說明'],
+    ['全票單程票價（元）', price, '請填松山→基隆實際票價（依車種）'],
+    ['孩童票折數', childRate, '孩童（未滿 12 歲）半價，依臺鐵規定'],
+    ['敬老票折數', seniorRate, '請以購票時為準，我未能在官方頁面確認']
+  ]);
+  sh.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#ece8dc');
+  sh.getRange(2, 2, 3, 1).setBackground('#fff3b0');
+  sh.getRange(6, 1, 1, 6).setValues([['票種', '去程人數', '回程人數', '去程小計（元）', '回程小計（元）', '說明']]).setFontWeight('bold').setBackground('#ece8dc');
+  var note = {
+    '全票': '12–64 歲。大專生優惠只適用 50 公里以上，松山到基隆用不到',
+    '孩童票': '6–11 歲，半價',
+    '敬老票': '65 歲以上，入站請帶身分證件',
+    '免票': '未滿 6 歲，出示身分證件；每位持票旅客最多帶 2 位免票兒童，超過要買孩童票',
+    '待確認': '生日有問題，請先更正'
+  };
+  var rate = { '全票': '1', '孩童票': '$B$3', '敬老票': '$B$4', '免票': '0', '待確認': '1' };
+  types.forEach(function (t, i) {
+    var r = 7 + i;
+    sh.getRange(r, 1, 1, 6).setValues([[t, cnt(go, t), cnt(back, t), '', '', note[t]]]);
+    sh.getRange(r, 4).setFormula('=IF($B$2="","",B' + r + '*$B$2*' + rate[t] + ')');
+    sh.getRange(r, 5).setFormula('=IF($B$2="","",C' + r + '*$B$2*' + rate[t] + ')');
+  });
+  sh.getRange(12, 1, 1, 5).setValues([['合計', '', '', '', '']]).setFontWeight('bold');
+  sh.getRange('B12').setFormula('=SUM(B7:B11)');
+  sh.getRange('C12').setFormula('=SUM(C7:C11)');
+  sh.getRange('D12').setFormula('=IF($B$2="","",SUM(D7:D11))');
+  sh.getRange('E12').setFormula('=IF($B$2="","",SUM(E7:E11))');
+  sh.getRange(14, 1, 1, 6).setValues([['姓名', '年齡層', '去程', '回程', '建議票種', '已購票確認']]).setFontWeight('bold').setBackground('#ece8dc');
+  var list = people.filter(function (p) { return p.name && (p.go.indexOf('搭火車') === 0 || p.back.indexOf('火車') >= 0); });
+  var rows = list.map(function (p) {
+    return [p.name, p.tier, p.go.indexOf('搭火車') === 0 ? '搭火車' : '', p.back.indexOf('火車') >= 0 ? '搭火車' : '', trainFare_(p), keep[p.name] === true];
+  });
+  if (rows.length) {
+    sh.getRange(15, 1, rows.length, 6).setValues(rows);
+    sh.getRange(15, 6, rows.length, 1).insertCheckboxes();
+  }
+  sh.getRange(13, 1, 1, 6).merge().setValue('開車或自行前往的人不在此名單。回程只算選「團體一起回」的人，自行回家的請自行購票。').setFontColor('#777777');
+  sh.setColumnWidth(1, 150); sh.setColumnWidth(2, 110); sh.setColumnWidth(3, 110); sh.setColumnWidth(4, 130); sh.setColumnWidth(5, 130); sh.setColumnWidth(6, 420);
+}
+
+function fixPhone_(v) {
+  var t = clean_(v);
+  return /^9[0-9]{8}$/.test(t) ? '0' + t : t;
+}
+
+/** 聯絡名單：每個家庭一列，緊急聯絡與點名用。 */
+function writeContacts_(ss, people) {
+  var fams = {}, order = [];
+  people.forEach(function (p) {
+    if (!fams[p.fam]) { fams[p.fam] = []; order.push(p.fam); }
+    fams[p.fam].push(p);
+  });
+  var sh = resetSheet_(ss, SHEET_CONTACT);
+  var header = ['聯絡人', '電話', '同行人數', '成員', '去程', '回程', '桌次'];
+  sh.getRange(1, 1, 1, header.length).setValues([header]).setFontWeight('bold').setBackground('#ece8dc');
+  var rows = order.map(function (f) {
+    var m = fams[f], rep = m[0];
+    for (var i = 0; i < m.length; i++) if (m[i].role === '代表人') { rep = m[i]; break; }
+    var phones = [];
+    m.forEach(function (p) { var ph = fixPhone_(p.phone); if (ph && phones.indexOf(ph) < 0) phones.push(ph); });
+    var tbl = [];
+    m.forEach(function (p) { if (tbl.indexOf(p.table) < 0) tbl.push(p.table); });
+    return [rep.name, phones.join('、'), m.length, m.map(function (p) { return p.name; }).join('、'), rep.go, rep.back, tbl.join('、')];
+  });
+  if (rows.length) {
+    sh.getRange(2, 2, rows.length, 1).setNumberFormat('@');
+    sh.getRange(2, 1, rows.length, header.length).setValues(rows);
+  }
+  sh.setFrozenRows(1);
+  sh.autoResizeColumns(1, header.length);
+  sh.setColumnWidth(4, 260);
 }
 
 function tallyDiet_(list) {
