@@ -69,6 +69,16 @@ function autoRefresh() {
   run_(false);
 }
 
+/** 編輯「家庭對照」「手動新增人員」或報名回覆時，立刻重算（installTriggers 會建立此觸發器）。 */
+function onEditAuto(e) {
+  var name = e && e.range ? e.range.getSheet().getName() : '';
+  var generated = [SHEET_STATS, SHEET_ALL, SHEET_INS, SHEET_TICKET, SHEET_TRAIN, SHEET_TABLES, SHEET_CONTACT, SHEET_COST, SHEET_PAY];
+  if (!name || generated.indexOf(name) >= 0) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try { run_(false); } finally { lock.releaseLock(); }
+}
+
 /**
  * 只要執行一次：建立自動更新的觸發條件。
  * 優先建立「有人送出報名就更新」；若 Google 不允許（獨立專案常見），改為每 10 分鐘更新一次。
@@ -77,8 +87,14 @@ function installTriggers() {
   var ss = getSS_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
     var h = t.getHandlerFunction();
-    if (h === 'onFormSubmit' || h === 'autoRefresh') ScriptApp.deleteTrigger(t);
+    if (h === 'onFormSubmit' || h === 'autoRefresh' || h === 'onEditAuto') ScriptApp.deleteTrigger(t);
   });
+  try {
+    ScriptApp.newTrigger('onEditAuto').forSpreadsheet(ss.getId()).onEdit().create();
+    Logger.log('已建立：改「家庭對照」等分頁後自動更新');
+  } catch (e2) {
+    Logger.log('無法建立編輯即更新（' + e2 + '），改完請手動執行 buildAnalysis 或等自動更新。');
+  }
   try {
     ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(ss.getId()).onFormSubmit().create();
     Logger.log('已建立：有人送出報名就自動更新');
@@ -710,17 +726,17 @@ function writeTables_(ss, people, size) {
     var title = '第 ' + k + ' 桌　' + m.length + ' 人（小孩 ' + kids + '、65 歲以上 ' + elders + '）　飲食：' + (diet || '無') + '　行動需求：' + (mob ? mob + ' 位' : '無') + (m.length > size ? '　⚠ 超過每桌 ' + size + ' 人' : '');
     sh.getRange(r, 1, 1, cols).merge().setValue(title).setFontWeight('bold').setFontColor('#ffffff').setBackground('#5b3f8c').setWrap(true);
     r++;
-    sh.getRange(r, 1, 1, cols).setValues([['姓名', '家庭', '年齡', '年齡層', '飲食需求', '行動需求']]).setFontWeight('bold').setBackground('#ece8dc');
+    sh.getRange(r, 1, 1, cols).setValues([['姓名', '飲食需求', '行動需求', '家庭', '年齡', '年齡層']]).setFontWeight('bold').setBackground('#ece8dc');
     r++;
-    var rows = m.map(function (p) { return [p.name, p.fam, p.age, p.tier, p.diet, p.mobility]; });
+    var rows = m.map(function (p) { return [p.name, p.diet, p.mobility, p.fam, p.age, p.tier]; });
     sh.getRange(r, 1, rows.length, cols).setValues(rows);
     m.forEach(function (p, i) {
       if (p.diet || p.mobility) sh.getRange(r + i, 1, 1, cols).setBackground('#fce5cd');
     });
     r += rows.length + 1;
   });
-  sh.setColumnWidth(1, 110); sh.setColumnWidth(2, 80); sh.setColumnWidth(3, 60);
-  sh.setColumnWidth(4, 100); sh.setColumnWidth(5, 140); sh.setColumnWidth(6, 360);
+  sh.setColumnWidth(1, 110); sh.setColumnWidth(2, 140); sh.setColumnWidth(3, 360);
+  sh.setColumnWidth(4, 80); sh.setColumnWidth(5, 60); sh.setColumnWidth(6, 100);
 }
 
 function writeStats_(ss, eventDate, tableSize, fee, people) {
