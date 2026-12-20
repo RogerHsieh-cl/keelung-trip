@@ -69,31 +69,45 @@ function autoRefresh() {
   run_(false);
 }
 
-/** 編輯「家庭對照」「手動新增人員」或報名回覆時，立刻重算（installTriggers 會建立此觸發器）。 */
+/** 編輯「家庭對照」「手動新增人員」或報名回覆時立刻重算；勾選「統計」的立即更新框也會重算。 */
 function onEditAuto(e) {
-  var name = e && e.range ? e.range.getSheet().getName() : '';
+  if (!e || !e.range) return;
+  var sheet = e.range.getSheet(), name = sheet.getName();
   var generated = [SHEET_STATS, SHEET_ALL, SHEET_INS, SHEET_TICKET, SHEET_TRAIN, SHEET_TABLES, SHEET_CONTACT, SHEET_COST, SHEET_PAY];
-  if (!name || generated.indexOf(name) >= 0) return;
+  var isButton = name === SHEET_STATS && e.range.getRow() === 2 && e.range.getColumn() === 5;
+  if (isButton && e.range.getValue() !== true) return;
+  if (!isButton && (!name || generated.indexOf(name) >= 0)) return;
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
   try { run_(false); } finally { lock.releaseLock(); }
 }
 
-/**
- * 只要執行一次：建立自動更新的觸發條件。
- * 優先建立「有人送出報名就更新」；若 Google 不允許（獨立專案常見），改為每 10 分鐘更新一次。
- */
+/** 刪除或插入列（例如刪掉取消報名的人）時重算。 */
+function onChangeAuto(e) {
+  var t = e && e.changeType;
+  if (t !== 'REMOVE_ROW' && t !== 'INSERT_ROW' && t !== 'REMOVE_COLUMN') return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try { run_(false); } finally { lock.releaseLock(); }
+}
+
 function installTriggers() {
   var ss = getSS_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
     var h = t.getHandlerFunction();
-    if (h === 'onFormSubmit' || h === 'autoRefresh' || h === 'onEditAuto') ScriptApp.deleteTrigger(t);
+    if (h === 'onFormSubmit' || h === 'autoRefresh' || h === 'onEditAuto' || h === 'onChangeAuto') ScriptApp.deleteTrigger(t);
   });
   try {
     ScriptApp.newTrigger('onEditAuto').forSpreadsheet(ss.getId()).onEdit().create();
     Logger.log('已建立：改「家庭對照」等分頁後自動更新');
   } catch (e2) {
     Logger.log('無法建立編輯即更新（' + e2 + '），改完請手動執行 buildAnalysis 或等自動更新。');
+  }
+  try {
+    ScriptApp.newTrigger('onChangeAuto').forSpreadsheet(ss.getId()).onChange().create();
+    Logger.log('已建立：刪除或插入列後自動更新');
+  } catch (e3) {
+    Logger.log('無法建立刪列即更新（' + e3 + '），刪列後請勾選統計的立即更新，或執行 buildAnalysis。');
   }
   try {
     ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(ss.getId()).onFormSubmit().create();
@@ -794,5 +808,8 @@ function writeStats_(ss, eventDate, tableSize, fee, people) {
   sh.getRange(1, 1, 3, 2).setBackground('#fff3b0');
   sh.getRange(1, 2, vals.length, 1).setHorizontalAlignment('right');
   sh.getRange(keys.bad, 2).setFontColor('#cc0000');
-  sh.setColumnWidth(1, 210); sh.setColumnWidth(2, 110); sh.setColumnWidth(3, 330);
+  sh.getRange('E1').setValue('立即更新').setFontWeight('bold').setBackground('#fff3b0');
+  sh.getRange('E2').insertCheckboxes().setBackground('#fff3b0').setHorizontalAlignment('center');
+  sh.getRange('E3').setValue('勾選後約 10 秒重算，完成會自動取消勾選').setFontColor('#777777').setWrap(true);
+  sh.setColumnWidth(1, 210); sh.setColumnWidth(2, 110); sh.setColumnWidth(3, 330); sh.setColumnWidth(4, 30); sh.setColumnWidth(5, 150);
 }
